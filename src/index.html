@@ -1,31 +1,36 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>Mezzanine</title>
-  <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#000000">
-  <link rel="icon" type="image/x-icon" href="assets/leviathan-cross.png">
-  <!-- Applies the stored theme and design style before first paint to avoid a flash. -->
-  <script>
-    (function () {
-      var root = document.documentElement;
-      try {
-        var pref = localStorage.getItem('theme');
-        var light = pref === 'light' || (pref === 'system' && !window.matchMedia('(prefers-color-scheme: dark)').matches);
-        var style = localStorage.getItem('style');
-        root.setAttribute('data-theme', light ? 'light' : 'dark');
-        root.setAttribute('data-style', style === 'grimoire' || style === 'sigillum' ? style : 'tenebrae');
-      } catch (e) {
-        root.setAttribute('data-theme', 'dark');
-        root.setAttribute('data-style', 'tenebrae');
-      }
-    })();
-  </script>
-</head>
-<body>
-  <app-root></app-root>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>Mezzanine</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" type="image/x-icon" href="assets/leviathan-cross.png" />
+    <!-- Applies the stored theme and design style before first paint to avoid a flash. -->
+    <script>
+      (function () {
+        var root = document.documentElement;
+        try {
+          var pref = localStorage.getItem('theme');
+          var light =
+            pref === 'light' ||
+            (pref === 'system' && !window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var style = localStorage.getItem('style');
+          root.setAttribute('data-theme', light ? 'light' : 'dark');
+          root.setAttribute(
+            'data-style',
+            style === 'grimoire' || style === 'sigillum' ? style : 'tenebrae',
+          );
+        } catch (e) {
+          root.setAttribute('data-theme', 'dark');
+          root.setAttribute('data-style', 'tenebrae');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
 </html>

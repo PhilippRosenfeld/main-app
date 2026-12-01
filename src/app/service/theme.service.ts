@@ -3,20 +3,31 @@ import { Injectable, computed, signal } from '@angular/core';
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type DesignStyle = 'grimoire' | 'sigillum' | 'tenebrae';
 
-export const DESIGN_STYLES: { id: DesignStyle; name: string; glyph: string; description: string }[] = [
+export const DESIGN_STYLES: {
+  id: DesignStyle;
+  name: string;
+  glyph: string;
+  description: string;
+}[] = [
   { id: 'grimoire', name: 'Grimoire', glyph: '❦', description: 'Fraktur, Pergament, Ochsenblut' },
   { id: 'sigillum', name: 'Sigillum', glyph: '☿', description: 'Alchemie, Gold, Tarot' },
   { id: 'tenebrae', name: 'Tenebrae', glyph: '✝', description: 'Schwarz, Knochen, Blut' },
 ];
 
-const CTA: Record<DesignStyle, string> = { grimoire: 'Aperire', sigillum: 'Intrare', tenebrae: 'Enter' };
+const CTA: Record<DesignStyle, string> = {
+  grimoire: 'Aperire',
+  sigillum: 'Intrare',
+  tenebrae: 'Enter',
+};
 
 const THEME_KEY = 'theme';
 const STYLE_KEY = 'style';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
-  private readonly media: MediaQueryList | undefined = window.matchMedia?.('(prefers-color-scheme: dark)');
+  private readonly media: MediaQueryList | undefined = window.matchMedia?.(
+    '(prefers-color-scheme: dark)',
+  );
   private readonly systemDark = signal(this.media?.matches ?? true);
 
   readonly preference = signal<ThemePreference>(readPreference());

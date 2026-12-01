@@ -24,7 +24,8 @@
           [attr.aria-expanded]="styleMenuOpen()"
           [attr.aria-label]="'Design: ' + currentStyle().name"
           [title]="'Design: ' + currentStyle().name"
-          (click)="styleMenuOpen.set(!styleMenuOpen())">
+          (click)="styleMenuOpen.set(!styleMenuOpen())"
+        >
           <span class="style-glyph">{{ currentStyle().glyph }}</span>
         </button>
 
@@ -36,7 +37,8 @@
                 type="button"
                 role="menuitemradio"
                 [attr.aria-checked]="theme.style() === s.id"
-                (click)="chooseStyle(s.id)">
+                (click)="chooseStyle(s.id)"
+              >
                 <span class="style-glyph">{{ s.glyph }}</span>
                 <span>
                   <span class="style-option-name">{{ s.name }}</span>
@@ -48,7 +50,13 @@
         }
       </div>
 
-      <button class="icon-btn" type="button" (click)="theme.cycle()" [attr.aria-label]="themeLabel()" [title]="themeLabel()">
+      <button
+        class="icon-btn"
+        type="button"
+        (click)="theme.cycle()"
+        [attr.aria-label]="themeLabel()"
+        [title]="themeLabel()"
+      >
         <i class="bi" [class]="themeIcon()"></i>
       </button>
 
@@ -57,7 +65,13 @@
           <span class="avatar" [title]="auth.username()">{{ initial() }}</span>
           <span class="user-name">{{ auth.username() }}</span>
         </div>
-        <button class="icon-btn" type="button" (click)="logout()" aria-label="Sign out" title="Sign out">
+        <button
+          class="icon-btn"
+          type="button"
+          (click)="logout()"
+          aria-label="Sign out"
+          title="Sign out"
+        >
           <i class="bi bi-box-arrow-right"></i>
         </button>
       } @else {
@@ -72,7 +86,8 @@
         type="button"
         (click)="menuOpen.set(!menuOpen())"
         [attr.aria-expanded]="menuOpen()"
-        aria-label="Toggle navigation">
+        aria-label="Toggle navigation"
+      >
         <i class="bi" [class]="menuOpen() ? 'bi-x-lg' : 'bi-list'"></i>
       </button>
     </div>

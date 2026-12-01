@@ -1,4 +1,13 @@
-import { Component, ElementRef, OnDestroy, OnInit, ViewChild, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  ViewChild,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError, switchMap, timer } from 'rxjs';
 import Chart, { ChartDataset, ScriptableContext } from 'chart.js/auto';
@@ -37,7 +46,11 @@ export class AtmoChartComponent implements OnInit, OnDestroy {
   protected readonly series = SERIES;
   protected readonly limits = [10, 50, 100, 250, 1000, 10000];
   protected readonly limit = signal(50);
-  protected readonly visible = signal<Record<SeriesKey, boolean>>({ temp: true, humidity: false, pressure: false });
+  protected readonly visible = signal<Record<SeriesKey, boolean>>({
+    temp: true,
+    humidity: false,
+    pressure: false,
+  });
   protected readonly failed = signal(false);
 
   constructor() {
@@ -82,8 +95,20 @@ export class AtmoChartComponent implements OnInit, OnDestroy {
         scales: {
           x: { ticks: { maxTicksLimit: 6 }, grid: { display: false }, border: { display: false } },
           yTemp: { type: 'linear', position: 'left', display: 'auto', border: { display: false } },
-          yHum: { type: 'linear', position: 'right', display: 'auto', border: { display: false }, grid: { drawOnChartArea: false } },
-          yPres: { type: 'linear', position: 'right', display: 'auto', border: { display: false }, grid: { drawOnChartArea: false } },
+          yHum: {
+            type: 'linear',
+            position: 'right',
+            display: 'auto',
+            border: { display: false },
+            grid: { drawOnChartArea: false },
+          },
+          yPres: {
+            type: 'linear',
+            position: 'right',
+            display: 'auto',
+            border: { display: false },
+            grid: { drawOnChartArea: false },
+          },
         },
         plugins: {
           legend: { display: false },
@@ -108,7 +133,9 @@ export class AtmoChartComponent implements OnInit, OnDestroy {
     if (!this.chart) return;
 
     const visible = this.visible();
-    this.chart.data.labels = this.data.map((d) => new Date(d.timestamp).toLocaleTimeString('de-AT'));
+    this.chart.data.labels = this.data.map((d) =>
+      new Date(d.timestamp).toLocaleTimeString('de-AT'),
+    );
     this.chart.data.datasets = SERIES.filter((s) => visible[s.key]).map((s) => this.dataset(s));
     this.chart.update('none');
   }

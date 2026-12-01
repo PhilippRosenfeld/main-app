@@ -18,7 +18,12 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(request).pipe(
     catchError((error: unknown) => {
-      if (isApiRequest && !isLoginRequest && error instanceof HttpErrorResponse && error.status === 401) {
+      if (
+        isApiRequest &&
+        !isLoginRequest &&
+        error instanceof HttpErrorResponse &&
+        error.status === 401
+      ) {
         auth.logout();
         router.navigate(['/login'], { queryParams: { returnUrl: router.url } });
       }

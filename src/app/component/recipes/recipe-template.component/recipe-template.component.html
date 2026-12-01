@@ -3,7 +3,12 @@
 
   <section class="recipe-hero">
     @if (recipe.image) {
-      <img class="recipe-hero-img" [src]="recipe.image" [alt]="recipe.name" (error)="$any($event.target).remove()" />
+      <img
+        class="recipe-hero-img"
+        [src]="recipe.image"
+        [alt]="recipe.name"
+        (error)="$any($event.target).remove()"
+      />
     }
     <div class="recipe-hero-content">
       <span class="eyebrow">{{ recipe.category }}</span>
@@ -38,7 +43,9 @@
       <h2 class="panel-title"><i class="bi bi-basket"></i> Ingredients</h2>
       <ul class="ingredients">
         @for (ingredient of recipe.ingredients; track ingredient.name) {
-          <li class="ingredient"><span>{{ ingredient.name }}</span><span>{{ ingredient.amount }}</span></li>
+          <li class="ingredient">
+            <span>{{ ingredient.name }}</span><span>{{ ingredient.amount }}</span>
+          </li>
         }
       </ul>
 
@@ -46,7 +53,9 @@
         <p class="optional-label">Optional</p>
         <ul class="ingredients">
           @for (ingredient of recipe.optionalIngredients; track ingredient.name) {
-            <li class="ingredient"><span class="muted">{{ ingredient.name }}</span><span>{{ ingredient.amount }}</span></li>
+            <li class="ingredient">
+              <span class="muted">{{ ingredient.name }}</span><span>{{ ingredient.amount }}</span>
+            </li>
           }
         </ul>
       }
@@ -57,7 +66,9 @@
         <h2 class="panel-title"><i class="bi bi-journal-text"></i> Steps</h2>
         <ol class="steps">
           @for (step of recipe.steps; track $index) {
-            <li class="step"><p>{{ step }}</p></li>
+            <li class="step">
+              <p>{{ step }}</p>
+            </li>
           }
         </ol>
       </section>
@@ -65,10 +76,30 @@
       <section class="panel">
         <h2 class="panel-title"><i class="bi bi-activity"></i> Nutrients</h2>
         <div class="stat-row">
-          <div class="stat"><span class="stat-label">Calories</span><span class="stat-value">{{ recipe.nutrition.calories }}<span class="stat-unit">kcal</span></span></div>
-          <div class="stat"><span class="stat-label">Fat</span><span class="stat-value">{{ recipe.nutrition.fat }}<span class="stat-unit">g</span></span></div>
-          <div class="stat"><span class="stat-label">Carbs</span><span class="stat-value">{{ recipe.nutrition.carbs }}<span class="stat-unit">g</span></span></div>
-          <div class="stat"><span class="stat-label">Protein</span><span class="stat-value">{{ recipe.nutrition.protein }}<span class="stat-unit">g</span></span></div>
+          <div class="stat">
+            <span class="stat-label">Calories</span
+            ><span class="stat-value"
+              >{{ recipe.nutrition.calories }}<span class="stat-unit">kcal</span></span
+            >
+          </div>
+          <div class="stat">
+            <span class="stat-label">Fat</span
+            ><span class="stat-value"
+              >{{ recipe.nutrition.fat }}<span class="stat-unit">g</span></span
+            >
+          </div>
+          <div class="stat">
+            <span class="stat-label">Carbs</span
+            ><span class="stat-value"
+              >{{ recipe.nutrition.carbs }}<span class="stat-unit">g</span></span
+            >
+          </div>
+          <div class="stat">
+            <span class="stat-label">Protein</span
+            ><span class="stat-value"
+              >{{ recipe.nutrition.protein }}<span class="stat-unit">g</span></span
+            >
+          </div>
         </div>
       </section>
     </div>

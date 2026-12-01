@@ -18,12 +18,17 @@ describe('LoginComponent', () => {
         provideRouter([]),
         {
           provide: AuthService,
-          useValue: { hasValidSession: () => false, login: () => of({ token: 't', role: 'ROLE_ADMIN' }) },
+          useValue: {
+            hasValidSession: () => false,
+            login: () => of({ token: 't', role: 'ROLE_ADMIN' }),
+          },
         },
       ],
     }).compileComponents();
 
-    navigateByUrl = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true) as never;
+    navigateByUrl = vi
+      .spyOn(TestBed.inject(Router), 'navigateByUrl')
+      .mockResolvedValue(true) as never;
     fixture = TestBed.createComponent(LoginComponent);
     component = fixture.componentInstance;
   });

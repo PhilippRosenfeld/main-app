@@ -20,8 +20,12 @@ export class HeaderComponent {
   protected readonly styles = DESIGN_STYLES;
   protected readonly menuOpen = signal(false);
   protected readonly styleMenuOpen = signal(false);
-  protected readonly currentStyle = computed(() => DESIGN_STYLES.find((s) => s.id === this.theme.style())!);
-  protected readonly initial = computed(() => (this.auth.username() ?? '?').charAt(0).toUpperCase());
+  protected readonly currentStyle = computed(() =>
+    DESIGN_STYLES.find((s) => s.id === this.theme.style())!,
+  );
+  protected readonly initial = computed(() =>
+    (this.auth.username() ?? '?').charAt(0).toUpperCase(),
+  );
   protected readonly themeIcon = computed(() => {
     switch (this.theme.preference()) {
       case 'light':

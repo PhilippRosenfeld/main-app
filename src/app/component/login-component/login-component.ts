@@ -56,6 +56,8 @@ export class LoginComponent implements OnInit {
   /** Only allow same-app relative paths to prevent open redirects. */
   private safeReturnUrl(): string {
     const url = this.returnUrl();
-    return url && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/\\') ? url : '/';
+    return url && url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/\\')
+      ? url
+      : '/';
   }
 }

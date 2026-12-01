@@ -1,7 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree, provideRouter } from '@angular/router';
+import {
+  ActivatedRouteSnapshot,
+  RouterStateSnapshot,
+  UrlTree,
+  provideRouter,
+} from '@angular/router';
 import { AuthService } from './auth';
 import { authGuard } from './auth.guard';
 import { authInterceptor } from './auth.interceptor';
@@ -74,8 +79,12 @@ describe('AuthService', () => {
       client.get(`${API_BASE}/atmo`).subscribe();
       client.get('https://example.com/data').subscribe();
 
-      expect(http.expectOne(`${API_BASE}/atmo`).request.headers.get('Authorization')).toBe('Bearer abc');
-      expect(http.expectOne('https://example.com/data').request.headers.has('Authorization')).toBe(false);
+      expect(http.expectOne(`${API_BASE}/atmo`).request.headers.get('Authorization')).toBe(
+        'Bearer abc',
+      );
+      expect(http.expectOne('https://example.com/data').request.headers.has('Authorization')).toBe(
+        false,
+      );
     });
 
     it('signs out when the API answers 401', () => {

@@ -6,7 +6,9 @@
     <h1 class="title">Atmosphäre</h1>
     <div class="status-line">
       @if (failed()) {
-        <span class="status-error"><i class="bi bi-exclamation-triangle"></i> Sensor nicht erreichbar</span>
+        <span class="status-error"
+          ><i class="bi bi-exclamation-triangle"></i> Sensor nicht erreichbar</span
+        >
       } @else {
         <span class="flame"></span>
         <span>Letzter Messwert · {{ timeInfo() }}</span>
@@ -25,7 +27,9 @@
     </div>
     <div class="stat stat-lg">
       <span class="stat-label"><i class="bi bi-speedometer2"></i> Luftdruck</span>
-      <span class="stat-value">{{ atmo()?.pressure ?? '–' }}<span class="stat-unit">hPa</span></span>
+      <span class="stat-value"
+        >{{ atmo()?.pressure ?? '–' }}<span class="stat-unit">hPa</span></span
+      >
     </div>
   </div>
 

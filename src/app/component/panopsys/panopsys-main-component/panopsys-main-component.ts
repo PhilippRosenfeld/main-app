@@ -1,12 +1,10 @@
 import { Component } from '@angular/core';
-import {RouterOutlet} from '@angular/router';
+import { RouterOutlet } from '@angular/router';
 
 @Component({
   selector: 'app-panopsys-main-component',
   standalone: true,
-  imports: [
-    RouterOutlet
-  ],
+  imports: [RouterOutlet],
   templateUrl: './panopsys-main-component.html',
   styleUrl: './panopsys-main-component.css',
 })

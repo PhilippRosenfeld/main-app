@@ -19,7 +19,8 @@
             autocomplete="username"
             placeholder="your name"
             required
-            [(ngModel)]="username" />
+            [(ngModel)]="username"
+          />
         </span>
       </label>
 
@@ -34,12 +35,14 @@
             placeholder="••••••••"
             required
             [type]="showPassword() ? 'text' : 'password'"
-            [(ngModel)]="password" />
+            [(ngModel)]="password"
+          />
           <button
             class="reveal"
             type="button"
             (click)="showPassword.set(!showPassword())"
-            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'">
+            [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+          >
             <i class="bi" [class]="showPassword() ? 'bi-eye-slash' : 'bi-eye'"></i>
           </button>
         </span>
@@ -52,7 +55,11 @@
         </div>
       }
 
-      <button class="btn btn-primary btn-block" type="submit" [disabled]="loading() || !username || !password">
+      <button
+        class="btn btn-primary btn-block"
+        type="submit"
+        [disabled]="loading() || !username || !password"
+      >
         @if (loading()) {
           <span class="spinner"></span>
           Signing in…

@@ -18,7 +18,8 @@
               [src]="'assets/' + recipe.id + '.jpg'"
               [alt]="recipe.name"
               loading="lazy"
-              (error)="$any($event.target).remove()" />
+              (error)="$any($event.target).remove()"
+            />
             <span class="tile-caption">{{ recipe.name }}</span>
           </a>
         }

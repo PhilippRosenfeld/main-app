@@ -13,20 +13,30 @@ export const routes: Routes = [
   {
     path: 'login',
     title: 'Sign in · Mezzanine',
-    loadComponent: () => import('./component/login-component/login-component').then((m) => m.LoginComponent),
+    loadComponent: () =>
+      import('./component/login-component/login-component').then((m) => m.LoginComponent),
   },
   {
     path: 'panopsys',
     canActivate: [authGuard],
-    loadChildren: () => import('./component/panopsys/panopsys.routes').then((m) => m.PANOPSYS_ROUTES),
+    loadChildren: () =>
+      import('./component/panopsys/panopsys.routes').then((m) => m.PANOPSYS_ROUTES),
   },
   {
     path: 'recipes',
     children: [
       { path: '', component: RecipesListComponent, title: 'Recipes · Mezzanine' },
       { path: 'baking/gugelhupf', component: GugelhupfComponent, title: 'Gugelhupf · Mezzanine' },
-      { path: 'cooking/senfgemuese', component: SenfgemueseComponent, title: 'Senfgemüse · Mezzanine' },
-      { path: 'cooking/rindsgulasch', component: RindsgulaschComponent, title: 'Rindsgulasch · Mezzanine' },
+      {
+        path: 'cooking/senfgemuese',
+        component: SenfgemueseComponent,
+        title: 'Senfgemüse · Mezzanine',
+      },
+      {
+        path: 'cooking/rindsgulasch',
+        component: RindsgulaschComponent,
+        title: 'Rindsgulasch · Mezzanine',
+      },
       { path: 'cooking/risotto', component: RisottoComponent, title: 'Risotto · Mezzanine' },
       { path: 'cooking/stock', component: StockComponent, title: 'Suppe · Mezzanine' },
     ],

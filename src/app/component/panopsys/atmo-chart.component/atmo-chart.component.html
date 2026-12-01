@@ -10,21 +10,26 @@
           [class.is-active]="visible()[s.key]"
           [style.--dot]="'var(' + s.colorVar + ')'"
           [attr.aria-pressed]="visible()[s.key]"
-          (click)="toggle(s.key)">
+          (click)="toggle(s.key)"
+        >
           <span class="chip-dot"></span>{{ s.label }}
         </button>
       }
 
       <select class="select" aria-label="Anzahl Messwerte" (change)="onLimitChange($event)">
         @for (l of limits; track l) {
-          <option [value]="l" [selected]="l === limit()">{{ l.toLocaleString('de-AT') }} Werte</option>
+          <option [value]="l" [selected]="l === limit()">
+            {{ l.toLocaleString('de-AT') }} Werte
+          </option>
         }
       </select>
     </div>
   </div>
 
   @if (failed()) {
-    <div class="alert chart-alert"><i class="bi bi-exclamation-circle"></i> Verlaufsdaten konnten nicht geladen werden.</div>
+    <div class="alert chart-alert">
+      <i class="bi bi-exclamation-circle"></i> Verlaufsdaten konnten nicht geladen werden.
+    </div>
   }
 
   <div class="chart-wrap">

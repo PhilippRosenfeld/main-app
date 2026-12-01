@@ -41,7 +41,7 @@ export class RisottoComponent {
       'Add the hot stock one ladle at a time, stirring frequently and letting each addition absorb before adding the next. Continue for about 20-30min until the rice is creamy but still has a bite.',
       'Remove from heat and stir in the rest of the butter and parmesan, if wanted. Season with salt and pepper, optionally parsley.',
       'Variant: alla milanese: grind the safran in a mortar and let it desolve in some of the white wine and stock for 10-15min. Add it shortly before the end to the rice.',
-      'Variant: Mushrooms: dice and sear them separately in a pan with some oil, add salt and parsley. After searing, stir half of it into the rice, use the other one to garnish.'
+      'Variant: Mushrooms: dice and sear them separately in a pan with some oil, add salt and parsley. After searing, stir half of it into the rice, use the other one to garnish.',
     ],
     nutrition: { calories: 650, fat: 33, carbs: 72, protein: 8 },
   };
