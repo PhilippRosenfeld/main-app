@@ -7,7 +7,10 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:angular-versions": "node scripts/check-angular-versions.mjs"
   },
   "private": true,
   "packageManager": "npm@11.11.0",

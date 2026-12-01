@@ -6,9 +6,17 @@ on:
   pull_request:
     branches: [master]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -18,5 +26,8 @@ jobs:
           cache: npm
 
       - run: npm ci
+      - run: npm run check:angular-versions
+      - run: npm run format:check
+      - run: npm run lint
       - run: npm run build
       - run: npm test -- --watch=false
