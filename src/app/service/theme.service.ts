@@ -3,15 +3,10 @@ import { Injectable, computed, signal } from '@angular/core';
 export type ThemePreference = 'system' | 'light' | 'dark';
 export type DesignStyle = 'grimoire' | 'sigillum' | 'tenebrae';
 
-export const DESIGN_STYLES: {
-  id: DesignStyle;
-  name: string;
-  glyph: string;
-  description: string;
-}[] = [
-  { id: 'grimoire', name: 'Grimoire', glyph: '❦', description: 'Fraktur, Pergament, Ochsenblut' },
-  { id: 'sigillum', name: 'Sigillum', glyph: '☿', description: 'Alchemie, Gold, Tarot' },
-  { id: 'tenebrae', name: 'Tenebrae', glyph: '✝', description: 'Schwarz, Knochen, Blut' },
+export const DESIGN_STYLES: { id: DesignStyle; name: string; glyph: string }[] = [
+  { id: 'grimoire', name: 'Grimoire', glyph: '❦' },
+  { id: 'sigillum', name: 'Sigillum', glyph: '☿' },
+  { id: 'tenebrae', name: 'Tenebrae', glyph: '✝' },
 ];
 
 const CTA: Record<DesignStyle, string> = {
