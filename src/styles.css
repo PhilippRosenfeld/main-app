@@ -50,6 +50,7 @@
   --radius-card: 2px;
   --ornament: '❦';
   --header-h: 68px;
+  --footer-h: 56px;
 
   color-scheme: dark;
 }
@@ -942,7 +943,8 @@ select {
 
 .header-inner {
   max-width: 1080px;
-  height: var(--header-h);
+  /* The header's 1px bottom border completes --header-h. */
+  height: calc(var(--header-h) - 1px);
   margin: 0 auto;
   padding: 0 1.5rem;
   display: flex;
@@ -1177,6 +1179,48 @@ select {
   .nav-link + .nav-link {
     border-top: 1px solid var(--rule);
   }
+}
+
+/* =====================================================================
+   Footer
+   ===================================================================== */
+
+app-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+app-root > main {
+  flex: 1;
+}
+
+.footer {
+  max-width: 1080px;
+  height: var(--footer-h);
+  margin: 0 auto;
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--rule);
+  color: var(--subtle);
+  font-family: var(--font-ui);
+  font-size: var(--ui-size);
+  font-variant: var(--ui-variant);
+  text-transform: var(--ui-transform);
+  letter-spacing: var(--ui-tracking);
+}
+
+app-footer {
+  display: block;
+}
+
+.footer-version {
+  font-family: var(--font-num);
+  font-variant-numeric: var(--num-variant);
+  text-transform: none;
 }
 
 /* =====================================================================
@@ -1770,7 +1814,7 @@ select {
    ===================================================================== */
 
 .login-page {
-  min-height: calc(100vh - var(--header-h));
+  min-height: calc(100vh - var(--header-h) - var(--footer-h));
   display: grid;
   place-items: center;
   padding: 2rem 1.25rem;

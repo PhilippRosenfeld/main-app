@@ -1,6 +1,6 @@
 {
   "name": "main-app",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -10,7 +10,9 @@
     "lint": "ng lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check:angular-versions": "node scripts/check-angular-versions.mjs"
+    "check:angular-versions": "node scripts/check-angular-versions.mjs",
+    "check:version": "node scripts/write-version.mjs --check",
+    "version": "node scripts/write-version.mjs && git add public/version.json"
   },
   "private": true,
   "packageManager": "npm@11.11.0",

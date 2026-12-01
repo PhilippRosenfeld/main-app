@@ -2,6 +2,8 @@
 RASPBERRY="mezzanine@raspberrypi"
 DEPLOY_DIR="/home/mezzanine/apps"
 
+echo "Deploying version $(node -p "require('./package.json').version")"
+
 echo "Building Angular..."
 ng build --configuration production
 
