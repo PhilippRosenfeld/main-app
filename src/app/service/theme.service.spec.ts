@@ -5,26 +5,26 @@ describe('ThemeService', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
 
-  it('defaults to the dark Grimoire style', () => {
+  it('defaults to the dark Tenebrae style', () => {
     const theme = TestBed.inject(ThemeService);
 
-    expect(theme.style()).toBe('grimoire');
+    expect(theme.style()).toBe('tenebrae');
     expect(theme.resolved()).toBe('dark');
-    expect(document.documentElement.getAttribute('data-style')).toBe('grimoire');
+    expect(document.documentElement.getAttribute('data-style')).toBe('tenebrae');
   });
 
   it('switches and remembers the design style', () => {
     const theme = TestBed.inject(ThemeService);
 
-    theme.setStyle('tenebrae');
+    theme.setStyle('grimoire');
 
-    expect(document.documentElement.getAttribute('data-style')).toBe('tenebrae');
-    expect(localStorage.getItem('style')).toBe('tenebrae');
-    expect(theme.cta()).toBe('Enter');
+    expect(document.documentElement.getAttribute('data-style')).toBe('grimoire');
+    expect(localStorage.getItem('style')).toBe('grimoire');
+    expect(theme.cta()).toBe('Aperire');
   });
 
   it('ignores unknown stored styles', () => {
     localStorage.setItem('style', 'glass');
-    expect(TestBed.inject(ThemeService).style()).toBe('grimoire');
+    expect(TestBed.inject(ThemeService).style()).toBe('tenebrae');
   });
 });

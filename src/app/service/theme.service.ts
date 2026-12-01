@@ -66,5 +66,5 @@ function readPreference(): ThemePreference {
 
 function readStyle(): DesignStyle {
   const stored = localStorage.getItem(STYLE_KEY);
-  return DESIGN_STYLES.some((s) => s.id === stored) ? (stored as DesignStyle) : 'grimoire';
+  return DESIGN_STYLES.some((s) => s.id === stored) ? (stored as DesignStyle) : 'tenebrae';
 }
