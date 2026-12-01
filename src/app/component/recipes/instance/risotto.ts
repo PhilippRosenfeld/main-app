@@ -3,7 +3,7 @@ import { RecipeTemplateComponent } from '../recipe-template.component/recipe-tem
 import { RecipeModel } from '../recipe.model';
 
 @Component({
-  selector: 'app-Risotto',
+  selector: 'app-risotto',
   standalone: true,
   imports: [RecipeTemplateComponent],
   template: `<app-recipe-template [recipe]="recipe"></app-recipe-template>`,

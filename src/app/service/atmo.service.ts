@@ -21,7 +21,7 @@ export class AtmoService {
     return this.http.get<AtmoReading>(this.apiUrl);
   }
 
-  getAll(limit: number = 50): Observable<AtmoReading[]> {
+  getAll(limit = 50): Observable<AtmoReading[]> {
     return this.http.get<AtmoReading[]>(`${this.apiUrl}/all?limit=${limit}`);
   }
 }
