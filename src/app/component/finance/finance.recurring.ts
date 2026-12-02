@@ -3,8 +3,9 @@ import { Cents, IsoDate, Transaction } from './finance.model';
 import { classify } from './finance.stats';
 
 export interface RecurringPayment {
-  /** Title and category; the same payment keeps both from one occurrence to the next. */
+  /** Title without numbers, and category; see {@link paymentTitle}. */
   key: string;
+  /** The latest occurrence's title without numbers, e.g. "Rent" for "Rent 03/26". */
   title: string;
   categoryId: number | null;
   kind: 'income' | 'expense';
@@ -27,6 +28,20 @@ const DAYS_PER_MONTH = 365.25 / 12;
 const REGULAR_INTERVALS = [1, 2, 3, 4, 6, 12];
 
 /**
+ * Title of a payment without the parts that change every time, such as dates or invoice
+ * numbers: "Rent 03/26" and "Rent 04/26" both become "Rent". Words containing digits are dropped.
+ */
+export function paymentTitle(title: string): string {
+  const words = title.split(/\s+/).filter((word) => word && !/\d/.test(word));
+  // Separators left at either end once a number is gone, e.g. "Invoice - 0815".
+  const cleaned = words
+    .join(' ')
+    .replace(/^[\s\-–·:,/]+|[\s\-–·:,/]+$/g, '')
+    .trim();
+  return cleaned || title.trim();
+}
+
+/**
  * Groups transactions marked as recurring into payments and derives each payment's
  * interval from the gaps between its dates. Transfers are not payments and are skipped.
  *
@@ -39,7 +54,7 @@ export function recurringPayments(transactions: Transaction[]): RecurringPayment
   for (const transaction of transactions) {
     if (transaction.date > latest) latest = transaction.date;
     if (!transaction.recurring || classify(transaction) === 'transfer') continue;
-    const key = `${transaction.title}|${transaction.categoryId ?? ''}`;
+    const key = `${paymentTitle(transaction.title).toLowerCase()}|${transaction.categoryId ?? ''}`;
     const group = groups.get(key);
     if (group) group.push(transaction);
     else groups.set(key, [transaction]);
@@ -61,7 +76,7 @@ export function recurringPayments(transactions: Transaction[]): RecurringPayment
 
     return {
       key,
-      title: last.title,
+      title: paymentTitle(last.title),
       categoryId: last.categoryId,
       kind: classify(last) === 'income' ? 'income' : 'expense',
       dates,

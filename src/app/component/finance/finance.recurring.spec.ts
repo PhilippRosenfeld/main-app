@@ -1,4 +1,4 @@
-import { recurringPayments } from './finance.recurring';
+import { paymentTitle, recurringPayments } from './finance.recurring';
 import { GIRO, SAVINGS, tx } from './finance.testing';
 
 describe('recurringPayments', () => {
@@ -92,6 +92,18 @@ describe('recurringPayments', () => {
     expect(payments.map((p) => [p.title, p.kind])).toEqual([['Salary', 'income']]);
   });
 
+  it('groups titles that differ only in numbers', () => {
+    const payments = recurringPayments([
+      recurring('2026-01-03', 800, 'Rent 01/26'),
+      recurring('2026-02-03', 800, 'Rent 02/26'),
+      recurring('2026-03-03', 800, 'RENT 03/26'),
+    ]);
+
+    expect(payments.map((p) => [p.title, p.dates.length, p.intervalMonths])).toEqual([
+      ['RENT', 3, 1],
+    ]);
+  });
+
   it('marks a payment as ended when its next date is well overdue', () => {
     const payments = recurringPayments([
       ...['01', '02', '03', '04', '05', '06'].map((m) => recurring(`2026-${m}-03`, 800, 'Rent')),
@@ -117,5 +129,17 @@ describe('recurringPayments', () => {
     // Expected on 5 October; a quarterly payment gets ten days.
     expect(water('2026-10-15').ended).toBe(false);
     expect(water('2026-10-16').ended).toBe(true);
+  });
+});
+
+describe('paymentTitle', () => {
+  it('drops words with digits and separators left at the ends', () => {
+    expect(paymentTitle('Rent 03/26')).toBe('Rent');
+    expect(paymentTitle('Invoice 2026-03 - Cloud storage')).toBe('Invoice - Cloud storage');
+    expect(paymentTitle('Electricity - 0815')).toBe('Electricity');
+  });
+
+  it('keeps the title when nothing but numbers would be left', () => {
+    expect(paymentTitle('2026')).toBe('2026');
   });
 });
