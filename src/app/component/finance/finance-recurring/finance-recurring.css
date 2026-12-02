@@ -118,6 +118,11 @@
   background: var(--surface-2);
 }
 
+/* Payments that stopped: still listed for their past arcs, but not part of the fixed costs. */
+.rec-table tr.is-ended td {
+  opacity: 0.55;
+}
+
 .rec-table .rec-number {
   text-align: right;
   white-space: nowrap;

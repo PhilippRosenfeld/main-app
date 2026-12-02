@@ -147,7 +147,10 @@
       </thead>
       <tbody>
         @for (payment of payments(); track payment.key) {
-          <tr [class.is-highlighted]="highlighted() === payment.key">
+          <tr
+            [class.is-highlighted]="highlighted() === payment.key"
+            [class.is-ended]="payment.ended"
+          >
             <td>
               <button
                 type="button"
@@ -161,7 +164,12 @@
             <td class="rec-optional muted">
               {{ payment.categoryId === null ? '–' : categoryNames().get(payment.categoryId) }}
             </td>
-            <td class="muted">{{ intervalName(payment) }}</td>
+            <td class="muted">
+              {{ intervalName(payment) }}
+              @if (payment.ended) {
+                · ended
+              }
+            </td>
             <td class="rec-optional rec-number">{{ payment.lastAmount | euro }}</td>
             <td class="rec-number">
               {{ payment.intervalMonths === null ? '–' : (payment.monthlyAmount | euro) }}

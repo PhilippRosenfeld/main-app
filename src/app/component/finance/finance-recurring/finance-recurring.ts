@@ -87,7 +87,8 @@ export class FinanceRecurringComponent {
   protected readonly totals = computed(() => {
     const perMonth = (payments: RecurringPayment[]) =>
       payments
-        .filter((payment) => payment.intervalMonths !== null)
+        // Ended payments no longer cost anything; irregular ones have no monthly amount.
+        .filter((payment) => payment.intervalMonths !== null && !payment.ended)
         .reduce((sum, payment) => sum + payment.monthlyAmount, 0);
     return {
       expenses: perMonth(this.expenses()),

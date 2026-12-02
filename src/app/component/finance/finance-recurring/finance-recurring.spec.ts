@@ -66,6 +66,20 @@ describe('FinanceRecurringComponent', () => {
     expect(names()).toEqual(['Rent', 'Old subscription']);
   });
 
+  it('leaves an ended payment out of the fixed costs and marks it in the list', async () => {
+    const { element, choose } = await render();
+    await choose('2025');
+
+    expect(element.querySelector('[data-testid="fixed-costs"]')!.textContent!.trim()).toBe(
+      '€850.00',
+    );
+    const ended = [...element.querySelectorAll('.rec-table tbody tr.is-ended')];
+    expect(ended.map((row) => row.querySelector('.rec-name')!.textContent!.trim())).toEqual([
+      'Old subscription',
+    ]);
+    expect(ended[0].textContent!.replace(/\s+/g, ' ')).toContain('Monthly · ended');
+  });
+
   it('shows the transaction and its notes when pointing at an arc', async () => {
     const { fixture, element, choose } = await render();
     await choose('2025');

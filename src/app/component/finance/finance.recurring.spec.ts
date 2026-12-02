@@ -8,14 +8,14 @@ describe('recurringPayments', () => {
 
   it('detects monthly, quarterly and yearly payments', () => {
     const payments = recurringPayments([
-      ...['01', '02', '03'].map((m) => recurring(`2026-${m}-03`, 800, 'Rent')),
+      ...['05', '06', '07'].map((m) => recurring(`2026-${m}-03`, 800, 'Rent')),
       ...['01', '04', '07'].map((m) => recurring(`2026-${m}-05`, 60, 'Water', 21)),
       recurring('2025-03-01', 540, 'Car insurance', null),
       recurring('2026-03-01', 540, 'Car insurance', null),
     ]);
 
     expect(payments.map((p) => [p.title, p.intervalMonths, p.monthlyAmount, p.nextDate])).toEqual([
-      ['Rent', 1, 800, '2026-04-03'],
+      ['Rent', 1, 800, '2026-08-03'],
       ['Water', 3, 20, '2026-10-05'],
       ['Car insurance', 12, 45, '2027-03-01'],
     ]);
@@ -90,5 +90,32 @@ describe('recurringPayments', () => {
     ]);
 
     expect(payments.map((p) => [p.title, p.kind])).toEqual([['Salary', 'income']]);
+  });
+
+  it('marks a payment as ended when its next date is well overdue', () => {
+    const payments = recurringPayments([
+      ...['01', '02', '03', '04', '05', '06'].map((m) => recurring(`2026-${m}-03`, 800, 'Rent')),
+      recurring('2026-01-20', 999, 'Streaming', 63),
+      recurring('2026-02-20', 999, 'Streaming', 63),
+    ]);
+
+    expect(payments.map((p) => [p.title, p.ended, p.nextDate])).toEqual([
+      ['Rent', false, '2026-07-03'],
+      ['Streaming', true, null],
+    ]);
+  });
+
+  it('allows a few days of delay before a payment counts as ended', () => {
+    const water = (latest: string) =>
+      recurringPayments([
+        recurring('2026-04-05', 60, 'Water', 21),
+        recurring('2026-07-05', 60, 'Water', 21),
+        // Any later transaction marks how far the data goes.
+        tx(latest, 50, GIRO, null, 30),
+      ])[0];
+
+    // Expected on 5 October; a quarterly payment gets ten days.
+    expect(water('2026-10-15').ended).toBe(false);
+    expect(water('2026-10-16').ended).toBe(true);
   });
 });

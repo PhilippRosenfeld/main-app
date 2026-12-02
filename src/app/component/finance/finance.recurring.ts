@@ -17,8 +17,10 @@ export interface RecurringPayment {
   intervalMonths: number | null;
   /** Amount spread over one month, e.g. a yearly 120 € become 10 €; averages the last 12 months. */
   monthlyAmount: Cents;
-  /** Expected next date, or null when the interval is unknown. */
+  /** Expected next date, or null when the interval is unknown or the payment has ended. */
   nextDate: IsoDate | null;
+  /** The next payment is overdue by more than a few days, so the payment has probably ended. */
+  ended: boolean;
 }
 
 const DAYS_PER_MONTH = 365.25 / 12;
@@ -27,13 +29,20 @@ const REGULAR_INTERVALS = [1, 2, 3, 4, 6, 12];
 /**
  * Groups transactions marked as recurring into payments and derives each payment's
  * interval from the gaps between its dates. Transfers are not payments and are skipped.
+ *
+ * Whether a payment has ended is judged against the latest transaction of any kind, not
+ * against today, so data that was last imported a while ago does not look ended.
  */
 export function recurringPayments(transactions: Transaction[]): RecurringPayment[] {
   const groups = new Map<string, Transaction[]>();
+  let latest = '';
   for (const transaction of transactions) {
+    if (transaction.date > latest) latest = transaction.date;
     if (!transaction.recurring || classify(transaction) === 'transfer') continue;
     const key = `${transaction.title}|${transaction.categoryId ?? ''}`;
-    groups.set(key, [...(groups.get(key) ?? []), transaction]);
+    const group = groups.get(key);
+    if (group) group.push(transaction);
+    else groups.set(key, [transaction]);
   }
 
   return [...groups].map(([key, group]) => {
@@ -45,6 +54,10 @@ export function recurringPayments(transactions: Transaction[]): RecurringPayment
     // Average over the last year only, so a raise in rent shows up in the fixed costs.
     const recent = intervalMonths ? sorted.slice(-Math.max(1, 12 / intervalMonths)) : sorted;
     const average = recent.reduce((sum, t) => sum + t.amount, 0) / recent.length;
+    const expected = intervalMonths ? addMonths(last.date, intervalMonths) : null;
+    // Late bookings happen; a yearly payment may come a few weeks after its usual date.
+    const grace = Math.max(10, (intervalMonths ?? 0) * 3);
+    const ended = expected !== null && daysBetween(expected, latest) > grace;
 
     return {
       key,
@@ -56,7 +69,8 @@ export function recurringPayments(transactions: Transaction[]): RecurringPayment
       lastAmount: last.amount,
       intervalMonths,
       monthlyAmount: Math.round(average / (intervalMonths ?? 12)),
-      nextDate: intervalMonths ? addMonths(last.date, intervalMonths) : null,
+      nextDate: ended ? null : expected,
+      ended,
     };
   });
 }
