@@ -1,0 +1,98 @@
+import { firstValueFrom } from 'rxjs';
+import { DemoFinanceRepository, generateDemoData } from './demo-finance.repository';
+
+describe('generateDemoData', () => {
+  const data = generateDemoData();
+  const accountIds = new Set(data.accounts.map((account) => account.id));
+  const categoryIds = new Set(data.categories.map((category) => category.id));
+
+  it('returns the same data on every call', () => {
+    expect(generateDemoData()).toEqual(data);
+  });
+
+  it('creates transactions', () => {
+    expect(data.transactions.length).toBeGreaterThan(0);
+  });
+
+  it('uses unique ids', () => {
+    const unique = (ids: number[]) => new Set(ids).size === ids.length;
+    expect(unique(data.accounts.map((account) => account.id))).toBe(true);
+    expect(unique(data.categories.map((category) => category.id))).toBe(true);
+    expect(unique(data.transactions.map((transaction) => transaction.id))).toBe(true);
+  });
+
+  it('only references existing categories', () => {
+    const unknown = data.transactions.filter(
+      (transaction) => transaction.categoryId !== null && !categoryIds.has(transaction.categoryId),
+    );
+    expect(unknown).toEqual([]);
+  });
+
+  it('only references existing accounts', () => {
+    const isKnown = (id: number | null) => id === null || accountIds.has(id);
+    const unknown = data.transactions.filter(
+      (transaction) =>
+        !isKnown(transaction.sourceAccountId) || !isKnown(transaction.targetAccountId),
+    );
+    expect(unknown).toEqual([]);
+  });
+
+  it('builds a valid category tree', () => {
+    const orphans = data.categories.filter(
+      (category) => category.parentId !== null && !categoryIds.has(category.parentId),
+    );
+    expect(orphans).toEqual([]);
+  });
+
+  it('gives child categories the same kind as their parent', () => {
+    const byId = new Map(data.categories.map((category) => [category.id, category]));
+    const mismatched = data.categories.filter(
+      (category) =>
+        category.parentId !== null && byId.get(category.parentId)?.kind !== category.kind,
+    );
+    expect(mismatched).toEqual([]);
+  });
+
+  it('uses positive whole cent amounts', () => {
+    const invalid = data.transactions.filter(
+      (transaction) => !Number.isInteger(transaction.amount) || transaction.amount <= 0,
+    );
+    expect(invalid).toEqual([]);
+  });
+
+  it('uses valid ISO dates', () => {
+    const invalid = data.transactions.filter(
+      (transaction) =>
+        !/^\d{4}-\d{2}-\d{2}$/.test(transaction.date) || Number.isNaN(Date.parse(transaction.date)),
+    );
+    expect(invalid).toEqual([]);
+  });
+
+  it('sorts transactions by date', () => {
+    const dates = data.transactions.map((transaction) => transaction.date);
+    expect(dates).toEqual([...dates].sort());
+  });
+
+  it('moves money from or to at least one own account', () => {
+    const detached = data.transactions.filter(
+      (transaction) => transaction.sourceAccountId === null && transaction.targetAccountId === null,
+    );
+    expect(detached).toEqual([]);
+  });
+
+  it('includes income, expenses and transfers', () => {
+    const { transactions } = data;
+    expect(transactions.some((t) => t.sourceAccountId === null)).toBe(true);
+    expect(transactions.some((t) => t.targetAccountId === null)).toBe(true);
+    expect(transactions.some((t) => t.sourceAccountId !== null && t.targetAccountId !== null)).toBe(
+      true,
+    );
+  });
+});
+
+describe('DemoFinanceRepository', () => {
+  it('loads the generated demo data', async () => {
+    const repository = new DemoFinanceRepository();
+    expect(await firstValueFrom(repository.load())).toEqual(generateDemoData());
+  });
+});
