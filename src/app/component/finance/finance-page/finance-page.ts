@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { EMPTY, catchError, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { EuroPipe } from '../euro.pipe';
+import { FinanceBalanceChartComponent } from '../finance-balance-chart/finance-balance-chart';
 import { FinanceCalendarComponent } from '../finance-calendar/finance-calendar';
 import { FinanceCategoryChartComponent } from '../finance-category-chart/finance-category-chart';
 import { FinanceMonthlyChartComponent } from '../finance-monthly-chart/finance-monthly-chart';
@@ -19,6 +20,7 @@ import { monthlyTotals, savingsRate } from '../finance.stats';
   selector: 'app-finance-page',
   imports: [
     EuroPipe,
+    FinanceBalanceChartComponent,
     FinanceCalendarComponent,
     FinanceCategoryChartComponent,
     FinanceMonthlyChartComponent,

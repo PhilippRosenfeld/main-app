@@ -1,5 +1,6 @@
 import { firstValueFrom } from 'rxjs';
 import { DemoFinanceRepository, generateDemoData } from './demo-finance.repository';
+import { balanceHistory } from './finance.balances';
 import { FinanceRepository } from './finance.repository';
 
 describe('generateDemoData', () => {
@@ -98,7 +99,7 @@ describe('DemoFinanceRepository', () => {
   });
 });
 
-describe('demo budgets', () => {
+describe('demo budgets and balances', () => {
   const data = generateDemoData();
 
   it('only sets budgets for existing expense categories', () => {
@@ -106,6 +107,13 @@ describe('demo budgets', () => {
       data.categories.filter((category) => category.kind === 'expense').map(({ id }) => id),
     );
     expect(data.budgets.filter((budget) => !expenses.has(budget.categoryId))).toEqual([]);
+  });
+
+  it('never lets an account fall below zero', () => {
+    const negative = balanceHistory(data.accounts, data.transactions).filter((point) =>
+      [...point.byAccount.values()].some((balance) => balance < 0),
+    );
+    expect(negative.map((point) => point.month)).toEqual([]);
   });
 });
 

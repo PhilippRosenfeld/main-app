@@ -98,6 +98,11 @@
         (selectedChange)="selectPeriod($event)"
       />
       <app-finance-category-chart [transactions]="transactions()" [categories]="data.categories" />
+      <app-finance-balance-chart
+        [accounts]="data.accounts"
+        [transactions]="data.transactions"
+        [period]="period()"
+      />
     </div>
 
     <div class="finance-wide">
