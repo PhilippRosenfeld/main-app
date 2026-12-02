@@ -13,7 +13,7 @@
     </div>
   </header>
 
-  @if (data()) {
+  @if (data(); as data) {
     <div class="field finance-toolbar">
       <label class="label" for="finance-period">Zeitraum</label>
       <select
@@ -49,6 +49,12 @@
         <span class="stat-value" data-testid="savings-rate">{{ summary().savingsRate }}</span>
       </div>
     </div>
+
+    <app-finance-transactions
+      [transactions]="transactions()"
+      [categories]="data.categories"
+      [accounts]="data.accounts"
+    />
   } @else if (!failed()) {
     <div class="status-line"><span class="spinner"></span> Lädt …</div>
   }

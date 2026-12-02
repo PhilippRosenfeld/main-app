@@ -5,13 +5,14 @@ import { environment } from '../../../../environments/environment';
 import { EuroPipe } from '../euro.pipe';
 import { FinanceRepository } from '../finance.repository';
 import { monthlyTotals, savingsRate } from '../finance.stats';
+import { FinanceTransactionsComponent } from '../finance-transactions/finance-transactions';
 
 const MONTH_LABEL = new Intl.DateTimeFormat('de-AT', { month: 'long', year: 'numeric' });
 const PERCENT = new Intl.NumberFormat('de-AT', { style: 'percent', maximumFractionDigits: 1 });
 
 @Component({
   selector: 'app-finance-page',
-  imports: [EuroPipe],
+  imports: [EuroPipe, FinanceTransactionsComponent],
   templateUrl: './finance-page.html',
   styles: `
     .finance-toolbar {

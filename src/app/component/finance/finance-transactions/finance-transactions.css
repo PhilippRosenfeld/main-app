@@ -1,0 +1,74 @@
+.tx {
+  margin-top: 2.5rem;
+}
+
+.tx-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.tx-search {
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+
+.tx-search .select {
+  cursor: text;
+}
+
+.tx-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tx-table th {
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--rule-strong);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--ui-size);
+  font-variant: var(--ui-variant);
+  font-weight: 400;
+  letter-spacing: var(--ui-tracking);
+  text-align: left;
+}
+
+.tx-table td {
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.tx-date,
+.tx-amount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.tx-table .tx-amount {
+  text-align: right;
+}
+
+[data-kind='income'] {
+  color: var(--gold);
+}
+
+[data-kind='expense'] {
+  color: var(--accent-ink);
+}
+
+[data-kind='transfer'] {
+  color: var(--muted);
+}
+
+.tx-count {
+  margin-top: 0.75rem;
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .tx-optional {
+    display: none;
+  }
+}

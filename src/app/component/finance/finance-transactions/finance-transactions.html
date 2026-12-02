@@ -1,0 +1,64 @@
+<section class="tx">
+  <h2 class="section-title">Buchungen</h2>
+
+  <div class="tx-filters">
+    <div class="field">
+      <label class="label" for="tx-category">Kategorie</label>
+      <select
+        #categorySelect
+        id="tx-category"
+        class="select"
+        (change)="selectCategory(categorySelect.value)"
+      >
+        <option value="" [selected]="categoryFilter() === null">Alle Kategorien</option>
+        @for (option of categoryOptions(); track option.id) {
+          <option [value]="option.id" [selected]="option.id === categoryFilter()">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field tx-search">
+      <label class="label" for="tx-search">Suche</label>
+      <input
+        #searchInput
+        id="tx-search"
+        class="select"
+        type="search"
+        placeholder="Titel …"
+        [value]="query()"
+        (input)="query.set(searchInput.value)"
+      />
+    </div>
+  </div>
+
+  @if (rows().length) {
+    <table class="tx-table">
+      <thead>
+        <tr>
+          <th>Datum</th>
+          <th>Titel</th>
+          <th class="tx-optional">Kategorie</th>
+          <th class="tx-optional">Konto</th>
+          <th class="tx-amount">Betrag</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr>
+            <td class="tx-date">{{ formatDate(row.date) }}</td>
+            <td>{{ row.title }}</td>
+            <td class="tx-optional muted">{{ row.category }}</td>
+            <td class="tx-optional muted">{{ row.account }}</td>
+            <td class="tx-amount" [attr.data-kind]="row.kind">
+              {{ row.sign }}{{ row.amount | euro }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <p class="muted tx-count">{{ rows().length }} Buchungen</p>
+  } @else {
+    <p class="muted tx-empty">Keine Buchungen gefunden.</p>
+  }
+</section>

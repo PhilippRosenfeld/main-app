@@ -59,14 +59,16 @@ describe('FinancePageComponent', () => {
   it('offers every month as a period', async () => {
     const { element } = await render(() => of(DATA));
 
-    const options = [...element.querySelectorAll('option')].map((option) => option.value);
+    const options = [...element.querySelectorAll<HTMLOptionElement>('#finance-period option')].map(
+      (option) => option.value,
+    );
     expect(options).toEqual(['', '2026-01', '2026-02']);
   });
 
   it('limits the totals to the selected month', async () => {
     const { fixture, element, text } = await render(() => of(DATA));
 
-    const select = element.querySelector('select')!;
+    const select = element.querySelector<HTMLSelectElement>('#finance-period')!;
     select.value = '2026-02';
     select.dispatchEvent(new Event('change'));
     await fixture.whenStable();
