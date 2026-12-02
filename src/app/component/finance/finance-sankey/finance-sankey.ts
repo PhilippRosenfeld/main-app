@@ -1,0 +1,148 @@
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  input,
+  viewChild,
+} from '@angular/core';
+import Chart from 'chart.js/auto';
+import { Flow, SankeyController } from 'chartjs-chart-sankey';
+import { ThemeService } from '../../../service/theme.service';
+import { createChart, cssToken, tooltipStyle, withAlpha } from '../finance-chart';
+import { formatCents } from '../finance.format';
+import { Category, Transaction } from '../finance.model';
+import {
+  SANKEY_BUDGET,
+  SANKEY_DEFICIT,
+  SANKEY_LEFT_OVER,
+  SANKEY_UNCATEGORIZED,
+  SANKEY_UNCATEGORIZED_INCOME,
+  sankeyFlows,
+} from '../finance.stats';
+
+Chart.register(SankeyController, Flow);
+
+/** Where the money of the selected period comes from and where it goes. */
+@Component({
+  selector: 'app-finance-sankey',
+  templateUrl: './finance-sankey.html',
+  styles: `
+    .sankey-wrap {
+      height: 460px;
+    }
+  `,
+})
+export class FinanceSankeyComponent implements OnDestroy {
+  readonly transactions = input.required<Transaction[]>();
+  readonly categories = input.required<Category[]>();
+
+  protected readonly flows = computed(() => sankeyFlows(this.transactions(), this.categories()));
+
+  /** Display names for the node keys used by the flows. */
+  private readonly labels = computed(() => {
+    const labels: Record<string, string> = {
+      [SANKEY_BUDGET]: 'Budget',
+      [SANKEY_LEFT_OVER]: 'Left over',
+      [SANKEY_DEFICIT]: 'From reserves',
+      [SANKEY_UNCATEGORIZED]: 'Uncategorized',
+      [SANKEY_UNCATEGORIZED_INCOME]: 'Other income',
+    };
+    for (const category of this.categories()) {
+      labels[`cat:${category.id}`] = category.name;
+    }
+    return labels;
+  });
+
+  private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  private readonly theme = inject(ThemeService);
+  private chart?: Chart<'sankey'>;
+
+  constructor() {
+    afterNextRender(() => {
+      this.chart = createChart(this.canvas().nativeElement, {
+        type: 'sankey',
+        data: { datasets: [] },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                title: () => '',
+                label: (item) => {
+                  const { from, to, flow } = this.flows()[item.dataIndex];
+                  const labels = this.labels();
+                  return `${labels[from] ?? from} → ${labels[to] ?? to}: ${formatCents(flow)}`;
+                },
+              },
+            },
+          },
+        },
+      });
+      this.render();
+    });
+
+    effect(() => this.render());
+  }
+
+  ngOnDestroy(): void {
+    this.chart?.destroy();
+  }
+
+  private render(): void {
+    // Read every signal before the early return, so the effect re-runs when any of them changes.
+    const flows = this.flows();
+    const labels = this.labels();
+    const kinds = new Map(
+      this.categories().map((category) => [`cat:${category.id}`, category.kind]),
+    );
+    this.theme.resolved();
+    this.theme.style();
+
+    const chart = this.chart;
+    if (!chart) return;
+
+    // Labels of very small nodes would overlap; their amounts stay in the tooltip.
+    const volume = flows.filter((f) => f.to === SANKEY_BUDGET).reduce((sum, f) => sum + f.flow, 0);
+    const labelled = (node: { in: number; out: number }) =>
+      Math.max(node.in, node.out) >= volume * 0.02;
+
+    const income = cssToken('--gold');
+    const expense = cssToken('--accent-ink');
+    const neutral = cssToken('--muted');
+    const saved = cssToken('--chart-3');
+    const colorOf = (key: string) => {
+      if (key === SANKEY_BUDGET) return neutral;
+      if (key === SANKEY_LEFT_OVER) return saved;
+      if (key === SANKEY_DEFICIT || key === SANKEY_UNCATEGORIZED_INCOME) return income;
+      if (key === SANKEY_UNCATEGORIZED) return expense;
+      return kinds.get(key) === 'income' ? income : expense;
+    };
+
+    chart.data.datasets = [
+      {
+        data: flows,
+        parsing: { from: 'from', to: 'to', flow: 'flow' },
+        labels,
+        colorFrom: (context) => withAlpha(colorOf(context.raw.from), 0.75),
+        colorTo: (context) => withAlpha(colorOf(context.raw.to), 0.75),
+        colorMode: 'gradient',
+        alpha: 0.55,
+        color: cssToken('--text'),
+        font: { family: cssToken('--font-ui'), size: 12 },
+        nodeLabels: { display: labelled },
+        borderWidth: 0,
+        nodeWidth: 8,
+        nodePadding: 14,
+        size: 'max',
+      },
+    ];
+    Object.assign(chart.options.plugins!.tooltip!, tooltipStyle());
+    chart.update();
+  }
+}

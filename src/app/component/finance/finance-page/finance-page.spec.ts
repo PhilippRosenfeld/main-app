@@ -14,6 +14,7 @@ function tx(date: string, amount: number, source: number | null, target: number 
     tags: [],
     date,
     recurring: false,
+    notes: null,
     categoryId: null,
   };
   return transaction;
@@ -43,7 +44,17 @@ async function render(load: () => Observable<FinanceData>) {
   const element = fixture.nativeElement as HTMLElement;
   const text = (selector: string) =>
     element.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
-  return { fixture, element, text };
+  const labels = (selector: string) =>
+    [...element.querySelectorAll(selector)].map((node) => node.textContent!.trim());
+  /** Clicks the element matching `selector` whose text is `label`. */
+  const click = async (selector: string, label: string) => {
+    const target = [...element.querySelectorAll<HTMLElement>(selector)].find(
+      (node) => node.textContent!.trim() === label,
+    );
+    target!.click();
+    await fixture.whenStable();
+  };
+  return { fixture, element, text, labels, click };
 }
 
 describe('FinancePageComponent', () => {
@@ -63,25 +74,33 @@ describe('FinancePageComponent', () => {
     expect(text('[data-testid="savings-rate"]')).toBe('55%');
   });
 
-  it('offers every month as a period', async () => {
-    const { element } = await render(() => of(DATA));
+  it('offers every year, and the months of a chosen year', async () => {
+    const { element, click, labels } = await render(() => of(DATA));
 
-    const options = [...element.querySelectorAll<HTMLOptionElement>('#finance-period option')].map(
-      (option) => option.value,
-    );
-    expect(options).toEqual(['', '2026-01', '2026-02']);
+    expect(labels('.period-years .chip')).toEqual(['All', '2026']);
+    expect(element.querySelector('.period-months')).toBeNull();
+
+    await click('.period-years .chip', '2026');
+
+    const months = [...element.querySelectorAll<HTMLButtonElement>('.period-months .chip')];
+    expect(months).toHaveLength(12);
+    expect(
+      months.filter((month) => !month.disabled).map((month) => month.textContent!.trim()),
+    ).toEqual(['Jan', 'Feb']);
   });
 
-  it('limits the totals to the selected month', async () => {
-    const { fixture, element, text } = await render(() => of(DATA));
+  it('limits the totals to the selected month, and back to its year', async () => {
+    const { click, text } = await render(() => of(DATA));
 
-    const select = element.querySelector<HTMLSelectElement>('#finance-period')!;
-    select.value = '2026-02';
-    select.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
+    await click('.period-years .chip', '2026');
+    await click('.period-months .chip', 'Feb');
 
     expect(text('[data-testid="income"]')).toBe('€1,000.00');
     expect(text('[data-testid="expense"]')).toBe('€400.00');
+
+    await click('.period-months .chip', 'Feb');
+
+    expect(text('[data-testid="income"]')).toBe('€2,000.00');
   });
 
   it('marks the public build as demo data', async () => {

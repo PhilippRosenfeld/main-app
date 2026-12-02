@@ -24,4 +24,6 @@ export interface Transaction {
   date: IsoDate;
   recurring: boolean;
   categoryId: number | null;
+  /** Free text that describes the transaction in more detail; null when there is none. */
+  notes: string | null;
 }

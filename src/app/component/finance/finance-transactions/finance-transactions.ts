@@ -1,6 +1,6 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal, signal } from '@angular/core';
 import { EuroPipe } from '../euro.pipe';
-import { formatDate } from '../finance.format';
+import { formatDate, formatMonth } from '../finance.format';
 import { Account, Category, Cents, Transaction } from '../finance.model';
 import { TransactionKind, classify } from '../finance.stats';
 
@@ -8,6 +8,7 @@ interface Row {
   id: number;
   date: string;
   title: string;
+  notes: string | null;
   category: string;
   account: string;
   kind: TransactionKind;
@@ -16,6 +17,9 @@ interface Row {
 }
 
 const SIGN: Record<TransactionKind, string> = { income: '+', expense: '−', transfer: '⇄ ' };
+
+/** Rows shown at first and added by every "Show more". */
+export const PAGE_SIZE = 50;
 
 @Component({
   selector: 'app-finance-transactions',
@@ -59,10 +63,40 @@ export class FinanceTransactionsComponent {
 
     return this.transactions()
       .filter((t) => allowed === null || (t.categoryId !== null && allowed.has(t.categoryId)))
-      .filter((t) => query === '' || t.title.toLowerCase().includes(query))
+      .filter(
+        (t) =>
+          query === '' ||
+          t.title.toLowerCase().includes(query) ||
+          (t.notes ?? '').toLowerCase().includes(query),
+      )
       .map((t) => this.toRow(t))
       .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
   });
+
+  /** How many rows are shown; starts over whenever the data or a filter changes. */
+  protected readonly limit = linkedSignal({
+    source: () => [this.transactions(), this.categoryFilter(), this.query()],
+    computation: () => PAGE_SIZE,
+  });
+
+  /** The visible rows, grouped by month (newest first). */
+  protected readonly groups = computed(() => {
+    const groups: { month: string; label: string; rows: Row[] }[] = [];
+    for (const row of this.rows().slice(0, this.limit())) {
+      const month = row.date.slice(0, 7);
+      if (groups.at(-1)?.month !== month) {
+        groups.push({ month, label: formatMonth(month), rows: [] });
+      }
+      groups.at(-1)!.rows.push(row);
+    }
+    return groups;
+  });
+
+  protected readonly hidden = computed(() => Math.max(0, this.rows().length - this.limit()));
+
+  protected showMore(): void {
+    this.limit.update((limit) => limit + PAGE_SIZE);
+  }
 
   protected selectCategory(value: string): void {
     this.categoryFilter.set(value === '' ? null : Number(value));
@@ -108,6 +142,7 @@ export class FinanceTransactionsComponent {
       id: transaction.id,
       date: transaction.date,
       title: transaction.title,
+      notes: transaction.notes,
       category:
         transaction.categoryId === null
           ? '–'

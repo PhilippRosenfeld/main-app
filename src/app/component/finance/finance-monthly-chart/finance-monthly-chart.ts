@@ -22,7 +22,7 @@ import { MonthTotal } from '../finance.stats';
 })
 export class FinanceMonthlyChartComponent implements OnDestroy {
   readonly months = input.required<MonthTotal[]>();
-  /** Selected month ('YYYY-MM'); other months are dimmed. */
+  /** Selected period ('YYYY' or 'YYYY-MM'); months outside it are dimmed. */
   readonly selected = input<string | null>(null);
   readonly selectedChange = output<string | null>();
 
@@ -78,7 +78,8 @@ export class FinanceMonthlyChartComponent implements OnDestroy {
   private toggleMonth(index: number | undefined): void {
     if (index === undefined) return;
     const month = this.months()[index].month;
-    this.selectedChange.emit(month === this.selected() ? null : month);
+    // Choosing the selected month again goes back to its whole year.
+    this.selectedChange.emit(month === this.selected() ? month.slice(0, 4) : month);
   }
 
   private render(): void {
@@ -94,7 +95,7 @@ export class FinanceMonthlyChartComponent implements OnDestroy {
     const colors = (token: string) => {
       const color = cssToken(token);
       return months.map(({ month }) =>
-        selected === null || month === selected ? color : withAlpha(color, 0.3),
+        selected === null || month.startsWith(selected) ? color : withAlpha(color, 0.3),
       );
     };
     const bar = { borderRadius: 1, maxBarThickness: 26 };

@@ -1,0 +1,25 @@
+<section class="panel">
+  <div class="chart-head">
+    <h2 class="panel-title"><i class="bi bi-bezier2"></i> Money flow</h2>
+    <div class="chart-controls muted">
+      <span class="chart-key"><span class="chip-dot" style="--dot: var(--gold)"></span>Income</span>
+      <span class="chart-key"
+        ><span class="chip-dot" style="--dot: var(--accent-ink)"></span>Expenses</span
+      >
+      <span class="chart-key"
+        ><span class="chip-dot" style="--dot: var(--chart-3)"></span>Left over</span
+      >
+    </div>
+  </div>
+
+  <div class="chart-wrap sankey-wrap">
+    <canvas
+      #canvas
+      role="img"
+      aria-label="Money flow from income through the budget into expense categories"
+    ></canvas>
+  </div>
+  @if (!flows().length) {
+    <p class="muted chart-note">No income or expenses in this period.</p>
+  }
+</section>

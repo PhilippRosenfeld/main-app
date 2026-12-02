@@ -25,7 +25,7 @@
         id="tx-search"
         class="select"
         type="search"
-        placeholder="Title …"
+        placeholder="Title or notes …"
         [value]="query()"
         (input)="query.set(searchInput.value)"
       />
@@ -43,23 +43,41 @@
           <th class="tx-amount">Amount</th>
         </tr>
       </thead>
-      <tbody>
-        @for (row of rows(); track row.id) {
-          <tr>
-            <td class="tx-date">{{ formatDate(row.date) }}</td>
-            <td>{{ row.title }}</td>
-            <td class="tx-optional muted">{{ row.category }}</td>
-            <td class="tx-optional muted">{{ row.account }}</td>
-            <td class="tx-amount" [attr.data-kind]="row.kind">
-              {{ row.sign }}{{ row.amount | euro }}
-            </td>
+      @for (group of groups(); track group.month) {
+        <tbody>
+          <tr class="tx-month">
+            <th colspan="5" scope="rowgroup">{{ group.label }}</th>
           </tr>
-        }
-      </tbody>
+          @for (row of group.rows; track row.id) {
+            <tr>
+              <td class="tx-date">{{ formatDate(row.date) }}</td>
+              <td>
+                {{ row.title }}
+                @if (row.notes) {
+                  <span class="tx-notes muted">{{ row.notes }}</span>
+                }
+              </td>
+              <td class="tx-optional muted">{{ row.category }}</td>
+              <td class="tx-optional muted">{{ row.account }}</td>
+              <td class="tx-amount" [attr.data-kind]="row.kind">
+                {{ row.sign }}{{ row.amount | euro }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      }
     </table>
-    <p class="muted tx-count">
-      {{ rows().length }} {{ rows().length === 1 ? 'transaction' : 'transactions' }}
-    </p>
+    <div class="tx-footer">
+      @if (hidden()) {
+        <button type="button" class="btn tx-more" (click)="showMore()">
+          Show more <span class="muted">({{ hidden() }} left)</span>
+        </button>
+      }
+      <p class="muted tx-count">
+        {{ rows().length - hidden() }} of {{ rows().length }}
+        {{ rows().length === 1 ? 'transaction' : 'transactions' }}
+      </p>
+    </div>
   } @else {
     <p class="muted tx-empty">No transactions found.</p>
   }

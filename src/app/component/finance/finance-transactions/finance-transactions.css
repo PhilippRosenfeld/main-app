@@ -62,9 +62,35 @@
   color: var(--muted);
 }
 
+.tx-notes {
+  display: block;
+  font-size: 0.85em;
+  font-style: italic;
+}
+
+.tx-month th {
+  padding: 1.1rem 0.6rem 0.4rem;
+  border-bottom: 1px solid var(--rule-strong);
+  color: var(--gold);
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  font-variant: var(--head-variant);
+  font-weight: var(--head-weight);
+  letter-spacing: var(--head-tracking);
+  text-align: left;
+}
+
+.tx-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
 .tx-count {
-  margin-top: 0.75rem;
-  text-align: right;
+  margin: 0 0 0 auto;
 }
 
 @media (max-width: 640px) {

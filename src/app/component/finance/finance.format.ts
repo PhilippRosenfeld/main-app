@@ -37,6 +37,22 @@ export function formatMonth(month: string, style: 'long' | 'short' = 'long'): st
   return (style === 'long' ? MONTH_LONG : MONTH_SHORT).format(date);
 }
 
+/** Short month names, January first. */
+export const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
 /** '2026-12-26' -> "26 Dec 2026" */
 export function formatDate(date: IsoDate): string {
   const [year, month, day] = date.split('-').map(Number);

@@ -20,6 +20,7 @@ function expense(amount: number, categoryId: number): Transaction {
     tags: [],
     date: '2026-01-01',
     recurring: false,
+    notes: null,
     categoryId,
   };
 }

@@ -1,0 +1,179 @@
+<section class="panel">
+  <div class="chart-head">
+    <h2 class="panel-title"><i class="bi bi-arrow-repeat"></i> Recurring payments</h2>
+    <div class="chart-controls muted">
+      <span class="chart-key"
+        ><span class="chip-dot" style="--dot: var(--gold)"></span>Monthly</span
+      >
+      <span class="chart-key"
+        ><span class="chip-dot" style="--dot: var(--accent-ink)"></span>Quarterly</span
+      >
+      <span class="chart-key"
+        ><span class="chip-dot" style="--dot: var(--chart-3)"></span>Yearly</span
+      >
+    </div>
+  </div>
+
+  <div class="stat-row rec-stats">
+    <div class="stat">
+      <span class="stat-label">Fixed costs per month</span>
+      <span class="stat-value" data-testid="fixed-costs">{{ totals().expenses | euro }}</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Recurring income per month</span>
+      <span class="stat-value" data-testid="recurring-income">{{ totals().income | euro }}</span>
+    </div>
+  </div>
+
+  @if (years().length) {
+    <div class="rec-window" role="group" aria-label="Time span">
+      <button
+        type="button"
+        class="chip"
+        [class.is-active]="window() === 'recent'"
+        [attr.aria-pressed]="window() === 'recent'"
+        (click)="selectWindow('recent')"
+      >
+        12 months
+      </button>
+      @for (year of years(); track year) {
+        <button
+          type="button"
+          class="chip"
+          [class.is-active]="window() === year"
+          [attr.aria-pressed]="window() === year"
+          (click)="selectWindow(year)"
+        >
+          {{ year }}
+        </button>
+      }
+      <button
+        type="button"
+        class="chip"
+        [class.is-active]="window() === 'all'"
+        [attr.aria-pressed]="window() === 'all'"
+        (click)="selectWindow('all')"
+      >
+        All
+      </button>
+    </div>
+  }
+
+  @if (payments().length) {
+    <div class="rec-chart">
+      <svg
+        class="rec-arcs"
+        [attr.viewBox]="viewBox"
+        role="img"
+        aria-label="Recurring payments over time; each arc joins two payments"
+        (pointerdown)="tapChart($event)"
+      >
+        @for (year of yearMarks(); track year.year) {
+          <line
+            class="rec-year"
+            [attr.x1]="year.x"
+            [attr.x2]="year.x"
+            [attr.y1]="0"
+            [attr.y2]="baseline + 6"
+          />
+          <text class="rec-year-label" [attr.x]="year.x + 4" [attr.y]="baseline + 20">
+            {{ year.year }}
+          </text>
+        }
+        @for (tick of monthTicks(); track $index) {
+          <line
+            class="rec-tick"
+            [attr.x1]="tick"
+            [attr.x2]="tick"
+            [attr.y1]="baseline"
+            [attr.y2]="baseline + 4"
+          />
+        }
+        <line class="rec-axis" x1="0" [attr.x2]="width" [attr.y1]="baseline" [attr.y2]="baseline" />
+        @for (arc of arcs(); track $index) {
+          <path
+            [attr.d]="arc.path"
+            [attr.stroke]="arc.color"
+            [attr.stroke-width]="arc.width"
+            [class.is-upcoming]="arc.upcoming"
+            [class.is-faded]="highlighted() !== null && highlighted() !== arc.key"
+            [class.is-highlighted]="highlighted() === arc.key || hovered()?.arc === arc"
+          />
+        }
+        <!-- Wide invisible copies of the arcs, so thin arcs are easy to point at. -->
+        @for (arc of arcs(); track $index) {
+          <path
+            class="rec-hit"
+            [attr.d]="arc.path"
+            (pointerenter)="showTooltip(arc, $event)"
+            (pointermove)="showTooltip(arc, $event)"
+            (pointerleave)="hideTooltip($event)"
+          />
+        }
+      </svg>
+
+      @if (hovered(); as hover) {
+        <div
+          class="rec-tooltip"
+          role="tooltip"
+          [class.is-flipped]="hover.flip"
+          [style.left.px]="hover.x"
+          [style.top.px]="hover.y"
+        >
+          <strong>{{ hover.arc.tooltip.title }}</strong>
+          <span>{{ hover.arc.tooltip.summary }}</span>
+          @if (hover.arc.tooltip.notes) {
+            <em class="rec-tooltip-notes">{{ hover.arc.tooltip.notes }}</em>
+          }
+          <span class="muted">{{ hover.arc.tooltip.detail }}</span>
+        </div>
+      }
+    </div>
+    <p class="muted chart-note">
+      Each arc joins two payments; dashed arcs lead to the next expected one. Point at an arc for
+      details, or choose a payment below to highlight it.
+    </p>
+
+    <table class="rec-table">
+      <thead>
+        <tr>
+          <th>Payment</th>
+          <th class="rec-optional">Category</th>
+          <th>Interval</th>
+          <th class="rec-optional rec-number">Amount</th>
+          <th class="rec-number">Per month</th>
+          <th class="rec-optional rec-number">Next</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (payment of payments(); track payment.key) {
+          <tr [class.is-highlighted]="highlighted() === payment.key">
+            <td>
+              <button
+                type="button"
+                class="rec-name"
+                [attr.aria-pressed]="highlighted() === payment.key"
+                (click)="toggleHighlight(payment.key)"
+              >
+                {{ payment.title }}
+              </button>
+            </td>
+            <td class="rec-optional muted">
+              {{ payment.categoryId === null ? '–' : categoryNames().get(payment.categoryId) }}
+            </td>
+            <td class="muted">{{ intervalName(payment) }}</td>
+            <td class="rec-optional rec-number">{{ payment.lastAmount | euro }}</td>
+            <td class="rec-number">
+              {{ payment.intervalMonths === null ? '–' : (payment.monthlyAmount | euro) }}
+            </td>
+            <td class="rec-optional rec-number muted">
+              {{ payment.nextDate ? formatDate(payment.nextDate) : '–' }}
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else {
+    <p class="muted rec-empty">No recurring payments in this time span.</p>
+  }
+</section>

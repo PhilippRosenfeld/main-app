@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Account, Category, Transaction } from '../finance.model';
-import { FinanceTransactionsComponent } from './finance-transactions';
+import { FinanceTransactionsComponent, PAGE_SIZE } from './finance-transactions';
 
 const ACCOUNTS: Account[] = [
   { id: 1, name: 'Checking', owner: 'Test' },
@@ -31,6 +31,7 @@ function tx(
     tags: [],
     date,
     recurring: false,
+    notes: null,
     categoryId,
   };
 }
@@ -42,16 +43,16 @@ const TRANSACTIONS: Transaction[] = [
   tx('2026-01-07', 'Supermarket', 4250, 1, null, 3),
 ];
 
-async function render() {
+async function render(transactions = TRANSACTIONS) {
   const fixture = TestBed.createComponent(FinanceTransactionsComponent);
-  fixture.componentRef.setInput('transactions', TRANSACTIONS);
+  fixture.componentRef.setInput('transactions', transactions);
   fixture.componentRef.setInput('categories', CATEGORIES);
   fixture.componentRef.setInput('accounts', ACCOUNTS);
   await fixture.whenStable();
 
   const element = fixture.nativeElement as HTMLElement;
   const rows = () =>
-    [...element.querySelectorAll('tbody tr')].map((row) =>
+    [...element.querySelectorAll('tbody tr:not(.tx-month)')].map((row) =>
       [...row.querySelectorAll('td')].map((cell) => cell.textContent!.replace(/\s+/g, ' ').trim()),
     );
   const change = async (selector: string, value: string, event: string) => {
@@ -60,7 +61,11 @@ async function render() {
     control.dispatchEvent(new Event(event));
     await fixture.whenStable();
   };
-  return { element, rows, change };
+  const click = async (selector: string) => {
+    element.querySelector<HTMLElement>(selector)!.click();
+    await fixture.whenStable();
+  };
+  return { fixture, element, rows, change, click };
 }
 
 describe('FinanceTransactionsComponent', () => {
@@ -109,6 +114,19 @@ describe('FinanceTransactionsComponent', () => {
     expect(rows().map((row) => row[1])).toEqual(['Supermarket']);
   });
 
+  it('shows notes below the title and searches them', async () => {
+    const withNotes = TRANSACTIONS.map((t) =>
+      t.title === 'Rent' ? { ...t, notes: 'Raised from January' } : t,
+    );
+    const { element, rows, change } = await render(withNotes);
+
+    expect(element.querySelector('.tx-notes')!.textContent!.trim()).toBe('Raised from January');
+
+    await change('#tx-search', 'raised', 'input');
+
+    expect(rows().map((row) => row[1])).toEqual(['Rent Raised from January']);
+  });
+
   it('says so when nothing matches', async () => {
     const { element, change } = await render();
 
@@ -116,5 +134,53 @@ describe('FinanceTransactionsComponent', () => {
 
     expect(element.querySelector('table')).toBeNull();
     expect(element.querySelector('.tx-empty')).not.toBeNull();
+  });
+
+  it('starts every month with a heading', async () => {
+    const { element } = await render([
+      ...TRANSACTIONS,
+      tx('2026-02-01', 'Salary', 250000, null, 1, null),
+    ]);
+
+    const headings = [...element.querySelectorAll('.tx-month')].map((row) =>
+      row.textContent!.trim(),
+    );
+    expect(headings).toEqual(['February 2026', 'January 2026']);
+  });
+
+  describe('with more transactions than fit on one page', () => {
+    const many = Array.from({ length: PAGE_SIZE * 2 + 10 }, (_, i) =>
+      tx('2026-03-' + String((i % 28) + 1).padStart(2, '0'), 'Bakery ' + i, 300, 1, null, 3),
+    );
+
+    it('shows one page and how many are left', async () => {
+      const { element, rows } = await render(many);
+
+      expect(rows().length).toBe(PAGE_SIZE);
+      expect(element.querySelector('.tx-more')!.textContent).toContain(String(PAGE_SIZE + 10));
+      expect(element.querySelector('.tx-count')!.textContent!.replace(/\s+/g, ' ').trim()).toBe(
+        PAGE_SIZE + ' of ' + many.length + ' transactions',
+      );
+    });
+
+    it('shows the next page on "Show more" and hides the button at the end', async () => {
+      const { element, rows, click } = await render(many);
+
+      await click('.tx-more');
+      expect(rows().length).toBe(PAGE_SIZE * 2);
+
+      await click('.tx-more');
+      expect(rows().length).toBe(many.length);
+      expect(element.querySelector('.tx-more')).toBeNull();
+    });
+
+    it('starts over at one page when a filter changes', async () => {
+      const { rows, click, change } = await render(many);
+
+      await click('.tx-more');
+      await change('#tx-search', 'bakery', 'input');
+
+      expect(rows().length).toBe(PAGE_SIZE);
+    });
   });
 });
