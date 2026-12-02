@@ -2,7 +2,20 @@
   <section class="hero">
     <div>
       @if (theme.style() === 'tenebrae') {
-        <p class="hero-status"><span class="flame"></span>Panopticon · watching</p>
+        <p class="hero-status" [attr.data-status]="panopsys()">
+          <span class="flame"></span>Panopticon ·
+          @switch (panopsys()) {
+            @case ('active') {
+              watching
+            }
+            @case ('inactive') {
+              inactive
+            }
+            @default {
+              …
+            }
+          }
+        </p>
       } @else {
         <span class="eyebrow">Liber privatus · personal workspace</span>
       }

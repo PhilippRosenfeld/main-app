@@ -1322,6 +1322,13 @@ app-footer {
   letter-spacing: var(--ui-tracking);
 }
 
+/* PanOpSys sends no readings: the flame goes out. */
+.hero-status:not([data-status='active']) .flame {
+  background: var(--subtle);
+  box-shadow: none;
+  animation: none;
+}
+
 .hero-sigil {
   width: 100%;
   max-width: 320px;
