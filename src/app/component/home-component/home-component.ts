@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, interval, map, of, startWith, switchMap } from 'rxjs';
@@ -29,6 +29,8 @@ export class HomeComponent {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   protected readonly isDemo = environment.financeMode === 'demo';
+  /** The live finance data (lan build) needs a sign-in. */
+  protected readonly financeLocked = computed(() => !this.isDemo && !this.auth.isLoggedIn());
 
   private readonly atmo = inject(AtmoService);
 

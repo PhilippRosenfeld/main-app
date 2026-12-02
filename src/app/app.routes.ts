@@ -6,6 +6,7 @@ import { SenfgemueseComponent } from './component/recipes/instance/senfgemuese';
 import { RindsgulaschComponent } from './component/recipes/instance/rindsgulasch';
 import { RisottoComponent } from './component/recipes/instance/risotto';
 import { StockComponent } from './component/recipes/instance/stock';
+import { environment } from '../environments/environment';
 import { authGuard } from './service/auth.guard';
 
 export const routes: Routes = [
@@ -24,6 +25,8 @@ export const routes: Routes = [
   },
   {
     path: 'finance',
+    // Real finance data (lan build) needs a sign-in; the public demo does not.
+    canActivate: environment.financeMode === 'live' ? [authGuard] : [],
     loadChildren: () => import('./component/finance/finance.routes').then((m) => m.FINANCE_ROUTES),
   },
   {

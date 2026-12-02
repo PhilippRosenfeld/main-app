@@ -88,7 +88,14 @@
     <a class="panel card-link relic" routerLink="/finance">
       <span class="relic-num">X</span>
       <span class="relic-glyph">☉</span>
-      <span class="relic-tag" data-locked="false">{{ isDemo ? 'Public · demo' : 'Home' }}</span>
+      <span class="relic-tag" [attr.data-locked]="financeLocked()">
+        {{
+          isDemo ? 'Public · demo' : financeLocked() ? 'Private · sign in' : 'Private · unsealed'
+        }}
+      </span>
+      @if (financeLocked()) {
+        <span class="relic-seal" title="Sealed — sign in to open">✠</span>
+      }
       <h2 class="relic-title">Finance</h2>
       <p class="relic-motto">Liber rationum</p>
       <p class="relic-desc">
