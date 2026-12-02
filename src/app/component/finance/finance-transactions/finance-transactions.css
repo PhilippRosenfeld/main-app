@@ -99,6 +99,30 @@
   }
 }
 
+.tx-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.tx-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.25rem;
+}
+
+.tx-tag {
+  padding: 0 0.4rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 0.75em;
+}
+
 .tx-table .tx-edit {
   width: 1px;
   padding-block: 0.2rem;

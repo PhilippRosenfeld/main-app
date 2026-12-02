@@ -1,6 +1,8 @@
 import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { EuroPipe } from '../euro.pipe';
 import { categoryOptions } from '../finance.categories';
+import { toCsv } from '../finance.csv';
+import { today } from '../finance.dates';
 import { formatDate, formatMonth } from '../finance.format';
 import { Account, Category, Cents, Transaction } from '../finance.model';
 import { TransactionKind, classify } from '../finance.stats';
@@ -11,6 +13,7 @@ interface Row {
   date: string;
   title: string;
   notes: string | null;
+  tags: string[];
   category: string;
   account: string;
   kind: TransactionKind;
@@ -40,6 +43,20 @@ export class FinanceTransactionsComponent {
   /** Selected category id; null shows all. A parent category also matches its children. */
   protected readonly categoryFilter = signal<number | null>(null);
   protected readonly query = signal('');
+  protected readonly tagFilter = signal<string | null>(null);
+  protected readonly ownerFilter = signal<string | null>(null);
+
+  /** Every tag in use, alphabetically. */
+  protected readonly tagOptions = computed(() =>
+    [...new Set(this.transactions().flatMap((t) => t.tags))].sort((a, b) => a.localeCompare(b)),
+  );
+
+  /** Account owners; the owner filter only appears when there is more than one. */
+  protected readonly ownerOptions = computed(() =>
+    [...new Set(this.accounts().map((account) => account.owner))].sort((a, b) =>
+      a.localeCompare(b),
+    ),
+  );
 
   private readonly categoriesById = computed(
     () => new Map(this.categories().map((category) => [category.id, category])),
@@ -53,9 +70,20 @@ export class FinanceTransactionsComponent {
   protected readonly rows = computed<Row[]>(() => {
     const allowed = this.allowedCategories();
     const query = this.query().trim().toLowerCase();
+    const tag = this.tagFilter();
+    const owner = this.ownerFilter();
+    const ownerOf = (id: number | null) =>
+      id === null ? null : (this.accountsById().get(id)?.owner ?? null);
 
     return this.transactions()
       .filter((t) => allowed === null || (t.categoryId !== null && allowed.has(t.categoryId)))
+      .filter((t) => tag === null || t.tags.includes(tag))
+      .filter(
+        (t) =>
+          owner === null ||
+          ownerOf(t.sourceAccountId) === owner ||
+          ownerOf(t.targetAccountId) === owner,
+      )
       .filter(
         (t) =>
           query === '' ||
@@ -68,7 +96,13 @@ export class FinanceTransactionsComponent {
 
   /** How many rows are shown; starts over whenever the data or a filter changes. */
   protected readonly limit = linkedSignal({
-    source: () => [this.transactions(), this.categoryFilter(), this.query()],
+    source: () => [
+      this.transactions(),
+      this.categoryFilter(),
+      this.query(),
+      this.tagFilter(),
+      this.ownerFilter(),
+    ],
     computation: () => PAGE_SIZE,
   });
 
@@ -93,6 +127,38 @@ export class FinanceTransactionsComponent {
 
   protected selectCategory(value: string): void {
     this.categoryFilter.set(value === '' ? null : Number(value));
+  }
+
+  protected selectTag(value: string): void {
+    this.tagFilter.set(value === '' ? null : value);
+  }
+
+  protected selectOwner(value: string): void {
+    this.ownerFilter.set(value === '' ? null : value);
+  }
+
+  /** Downloads all rows that match the filters, not only the visible page. */
+  protected exportCsv(): void {
+    const header = ['Date', 'Title', 'Notes', 'Category', 'Account', 'Tags', 'Amount'];
+    const lines = this.rows().map((row) => [
+      row.date,
+      row.title,
+      row.notes ?? '',
+      row.category,
+      row.account,
+      row.tags.join(', '),
+      csvAmount(row),
+    ]);
+    // The byte order mark makes Excel read the file as UTF-8.
+    const blob = new Blob(['\uFEFF' + toCsv([header, ...lines])], {
+      type: 'text/csv;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `transactions-${today()}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   }
 
   protected readonly formatDate = formatDate;
@@ -137,6 +203,7 @@ export class FinanceTransactionsComponent {
       date: transaction.date,
       title: transaction.title,
       notes: transaction.notes,
+      tags: transaction.tags,
       category:
         transaction.categoryId === null
           ? '–'
@@ -149,3 +216,8 @@ export class FinanceTransactionsComponent {
   }
 }
 
+/** Signed amount with a decimal point, e.g. "-850.00"; transfers stay unsigned. */
+export function csvAmount(row: { kind: TransactionKind; amount: Cents }): string {
+  const value = (row.amount / 100).toFixed(2);
+  return row.kind === 'expense' ? '-' + value : value;
+}

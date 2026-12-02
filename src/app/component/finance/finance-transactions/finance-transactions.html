@@ -1,5 +1,10 @@
 <section class="tx">
-  <h2 class="section-title">Transactions</h2>
+  <div class="tx-head">
+    <h2 class="section-title">Transactions</h2>
+    <button type="button" class="btn tx-export" [disabled]="!rows().length" (click)="exportCsv()">
+      <i class="bi bi-download"></i> Export CSV
+    </button>
+  </div>
 
   <div class="tx-filters">
     <div class="field">
@@ -18,6 +23,28 @@
         }
       </select>
     </div>
+    @if (tagOptions().length) {
+      <div class="field">
+        <label class="label" for="tx-tag">Tag</label>
+        <select #tagSelect id="tx-tag" class="select" (change)="selectTag(tagSelect.value)">
+          <option value="" [selected]="tagFilter() === null">All tags</option>
+          @for (tag of tagOptions(); track tag) {
+            <option [value]="tag" [selected]="tag === tagFilter()">{{ tag }}</option>
+          }
+        </select>
+      </div>
+    }
+    @if (ownerOptions().length > 1) {
+      <div class="field">
+        <label class="label" for="tx-owner">Owner</label>
+        <select #ownerSelect id="tx-owner" class="select" (change)="selectOwner(ownerSelect.value)">
+          <option value="" [selected]="ownerFilter() === null">Everyone</option>
+          @for (owner of ownerOptions(); track owner) {
+            <option [value]="owner" [selected]="owner === ownerFilter()">{{ owner }}</option>
+          }
+        </select>
+      </div>
+    }
     <div class="field tx-search">
       <label class="label" for="tx-search">Search</label>
       <input
@@ -58,6 +85,13 @@
                 {{ row.title }}
                 @if (row.notes) {
                   <span class="tx-notes muted">{{ row.notes }}</span>
+                }
+                @if (row.tags.length) {
+                  <span class="tx-tags">
+                    @for (tag of row.tags; track tag) {
+                      <span class="tx-tag">{{ tag }}</span>
+                    }
+                  </span>
                 }
               </td>
               <td class="tx-optional muted">{{ row.category }}</td>

@@ -184,3 +184,101 @@ describe('FinanceTransactionsComponent', () => {
     });
   });
 });
+
+describe('FinanceTransactionsComponent tags, owners and export', () => {
+  const tagged = TRANSACTIONS.map((t) =>
+    t.title === 'Supermarket' ? { ...t, tags: ['weekend', 'party'] } : t,
+  );
+  const owners: Account[] = [
+    { id: 1, name: 'Checking', owner: 'Alex', openingBalance: 0 },
+    { id: 2, name: 'Savings', owner: 'Sam', openingBalance: 0 },
+  ];
+
+  async function renderWith(accounts: Account[], editable = false) {
+    const fixture = TestBed.createComponent(FinanceTransactionsComponent);
+    fixture.componentRef.setInput('transactions', tagged);
+    fixture.componentRef.setInput('categories', CATEGORIES);
+    fixture.componentRef.setInput('accounts', accounts);
+    fixture.componentRef.setInput('editable', editable);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const titles = () =>
+      [...element.querySelectorAll('tbody tr:not(.tx-month)')].map((row) =>
+        row.querySelector('td:nth-child(2)')!.firstChild!.textContent!.trim(),
+      );
+    const select = async (selector: string, value: string) => {
+      const control = element.querySelector<HTMLSelectElement>(selector)!;
+      control.value = value;
+      control.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    return { fixture, element, titles, select };
+  }
+
+  it('shows tags and filters by one', async () => {
+    const { element, titles, select } = await renderWith(ACCOUNTS);
+
+    expect([...element.querySelectorAll('.tx-tag')].map((tag) => tag.textContent)).toEqual([
+      'weekend',
+      'party',
+    ]);
+
+    await select('#tx-tag', 'party');
+
+    expect(titles()).toEqual(['Supermarket']);
+  });
+
+  it('filters by owner only when the accounts have more than one', async () => {
+    const single = await renderWith(ACCOUNTS);
+    expect(single.element.querySelector('#tx-owner')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const { titles, select } = await renderWith(owners);
+    await select('#tx-owner', 'Sam');
+
+    // Only the transfer touches Sam's savings account.
+    expect(titles()).toEqual(['Savings']);
+  });
+
+  it('exports the filtered rows as CSV', async () => {
+    const { element, select } = await renderWith(ACCOUNTS);
+    let blob: Blob | undefined;
+    vi.spyOn(URL, 'createObjectURL').mockImplementation((value) => {
+      blob = value as Blob;
+      return 'blob:test';
+    });
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => undefined);
+
+    await select('#tx-category', '2');
+    element.querySelector<HTMLButtonElement>('.tx-export')!.click();
+
+    expect(click).toHaveBeenCalled();
+    const text = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.readAsText(blob!);
+    });
+    expect(text).toBe(
+      'Date;Title;Notes;Category;Account;Tags;Amount\r\n' +
+        '2026-01-03;Rent;;Rent;Checking;;-850.00\r\n',
+    );
+    vi.restoreAllMocks();
+  });
+
+  it('offers an edit button per row only when editable', async () => {
+    const readOnly = await renderWith(ACCOUNTS);
+    expect(readOnly.element.querySelector('.tx-edit')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const { fixture, element } = await renderWith(ACCOUNTS, true);
+    const edited: Transaction[] = [];
+    fixture.componentInstance.edit.subscribe((transaction) => edited.push(transaction));
+
+    element.querySelector<HTMLButtonElement>('.tx-edit button')!.click();
+
+    expect(edited.map((transaction) => transaction.title)).toEqual(['Supermarket']);
+  });
+});
