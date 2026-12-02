@@ -10,6 +10,6 @@ describe('FooterComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).querySelector(
       '.footer-version',
     )?.textContent;
-    expect(text).toBe(`v${pkg.version}`);
+    expect(text).toBe(`v${pkg.version} · demo`);
   });
 });

@@ -90,6 +90,9 @@
             },
             "development": {
               "buildTarget": "main-app:build:development"
+            },
+            "lan": {
+              "buildTarget": "main-app:build:development,lan"
             }
           },
           "defaultConfiguration": "development"
