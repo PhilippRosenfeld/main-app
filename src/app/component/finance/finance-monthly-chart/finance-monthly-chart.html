@@ -13,8 +13,8 @@
     <canvas #canvas role="img" aria-label="Income and expenses per month"></canvas>
   </div>
   <p class="muted chart-note">
-    @if (selected()) {
-      Click the month again to show the whole period.
+    @if (selected()?.length === 7) {
+      Click the month again to show its whole year.
     } @else {
       Click a month to show only that month.
     }
