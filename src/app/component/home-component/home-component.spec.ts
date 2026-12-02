@@ -26,6 +26,15 @@ describe('isRecentReading', () => {
     expect(isRecentReading('2026-03-31T00:12:19.897421', now)).toBe(false);
     expect(isRecentReading('not a date', now)).toBe(false);
   });
+
+  it('reads a timestamp with a zone offset as that moment, wherever the visitor is', () => {
+    const utcNow = Date.UTC(2026, 11, 2, 17, 0);
+
+    expect(isRecentReading('2026-12-02T17:55:00+01:00', utcNow)).toBe(true);
+    expect(isRecentReading('2026-12-02T16:55:00Z', utcNow)).toBe(true);
+    // 16:30 UTC, half an hour before now.
+    expect(isRecentReading('2026-12-02T17:30:00+01:00', utcNow)).toBe(false);
+  });
 });
 
 describe('HomeComponent', () => {
