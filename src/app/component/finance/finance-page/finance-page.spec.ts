@@ -151,3 +151,33 @@ describe('FinancePageComponent', () => {
     expect(element.querySelector('.stat-row')).toBeNull();
   });
 });
+
+describe('FinancePageComponent comparisons', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('compares a month with the month before', async () => {
+    const { element } = await render(() => of(DATA), '/finance?period=2026-02');
+
+    const deltas = (testid: string) =>
+      [
+        ...element
+          .querySelector(`[data-testid="${testid}"]`)!
+          .parentElement!.querySelectorAll('.stat-delta'),
+      ].map((delta) => [delta.textContent!.trim(), (delta as HTMLElement).dataset['trend']]);
+
+    // There is no February 2025, so only January 2026 is compared.
+    expect(deltas('income')).toEqual([['±€0.00 vs January 2026', 'same']]);
+    expect(deltas('expense')).toEqual([['−€100.00 (−20%) vs January 2026', 'good']]);
+    expect(deltas('balance')).toEqual([['+€100.00 (+20%) vs January 2026', 'good']]);
+  });
+
+  it('shows no comparison for the whole period', async () => {
+    const { element } = await render(() => of(DATA));
+
+    expect(element.querySelector('.stat-delta')).toBeNull();
+  });
+});

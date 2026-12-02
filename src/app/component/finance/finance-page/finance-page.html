@@ -61,14 +61,29 @@
       <div class="stat">
         <span class="stat-label"><i class="bi bi-arrow-down-left"></i> Income</span>
         <span class="stat-value" data-testid="income">{{ summary().income | euro }}</span>
+        @for (comparison of comparisons(); track comparison.period) {
+          <span class="stat-delta" [attr.data-trend]="comparison.income.trend">{{
+            comparison.income.text
+          }}</span>
+        }
       </div>
       <div class="stat">
         <span class="stat-label"><i class="bi bi-arrow-up-right"></i> Expenses</span>
         <span class="stat-value" data-testid="expense">{{ summary().expense | euro }}</span>
+        @for (comparison of comparisons(); track comparison.period) {
+          <span class="stat-delta" [attr.data-trend]="comparison.expense.trend">{{
+            comparison.expense.text
+          }}</span>
+        }
       </div>
       <div class="stat">
         <span class="stat-label"><i class="bi bi-calculator"></i> Balance</span>
         <span class="stat-value" data-testid="balance">{{ summary().balance | euro }}</span>
+        @for (comparison of comparisons(); track comparison.period) {
+          <span class="stat-delta" [attr.data-trend]="comparison.balance.trend">{{
+            comparison.balance.text
+          }}</span>
+        }
       </div>
       <div class="stat">
         <span class="stat-label"><i class="bi bi-piggy-bank"></i> Savings rate</span>

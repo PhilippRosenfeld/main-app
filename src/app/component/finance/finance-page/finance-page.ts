@@ -10,7 +10,8 @@ import { FinanceMonthlyChartComponent } from '../finance-monthly-chart/finance-m
 import { FinanceRecurringComponent } from '../finance-recurring/finance-recurring';
 import { FinanceSankeyComponent } from '../finance-sankey/finance-sankey';
 import { FinanceTransactionsComponent } from '../finance-transactions/finance-transactions';
-import { MONTH_NAMES, formatMonth, formatPercent } from '../finance.format';
+import { MONTH_NAMES, formatCents, formatMonth, formatPercent } from '../finance.format';
+import { change, comparisonPeriods, periodTotals } from '../finance.periods';
 import { FinanceRepository } from '../finance.repository';
 import { monthlyTotals, savingsRate } from '../finance.stats';
 
@@ -46,6 +47,22 @@ import { monthlyTotals, savingsRate } from '../finance.stats';
     .period-months .chip:disabled {
       opacity: 0.35;
       cursor: default;
+    }
+
+    .stat-delta {
+      display: block;
+      margin-top: 0.2rem;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-delta[data-trend='good'] {
+      color: var(--gold);
+    }
+
+    .stat-delta[data-trend='bad'] {
+      color: var(--accent-ink);
     }
 
     .finance-charts {
@@ -132,6 +149,21 @@ export class FinancePageComponent {
     };
   });
 
+  /** Changes against earlier periods, shown below the key figures. */
+  protected readonly comparisons = computed(() => {
+    const current = periodTotals(this.months(), null);
+    return comparisonPeriods(this.period(), this.allMonths()).map((period) => {
+      const earlier = periodTotals(this.allMonths(), period);
+      const label = period.length === 7 ? formatMonth(period) : period;
+      return {
+        period,
+        income: describeChange(change(current.income, earlier.income), label, 'up'),
+        expense: describeChange(change(current.expense, earlier.expense), label, 'down'),
+        balance: describeChange(change(current.balance, earlier.balance), label, 'up'),
+      };
+    });
+  });
+
   protected selectPeriod(value: string | null): void {
     // replaceUrl: switching periods should not fill the browser history.
     this.router.navigate([], {
@@ -146,6 +178,25 @@ export class FinancePageComponent {
   protected toggleMonth(month: string): void {
     this.selectPeriod(month === this.period() ? month.slice(0, 4) : month);
   }
+}
+
+export interface ChangeText {
+  text: string;
+  /** Whether the change is welcome: more income, fewer expenses. */
+  trend: 'good' | 'bad' | 'same';
+}
+
+/** E.g. "+€120.00 (+12%) vs February 2026"; `better` says which direction is good. */
+export function describeChange(
+  { amount, ratio }: { amount: number; ratio: number | null },
+  label: string,
+  better: 'up' | 'down',
+): ChangeText {
+  const sign = amount > 0 ? '+' : amount < 0 ? '−' : '±';
+  const percent =
+    ratio === null || amount === 0 ? '' : ` (${sign}${formatPercent(Math.abs(ratio))})`;
+  const trend = amount === 0 ? 'same' : amount > 0 === (better === 'up') ? 'good' : 'bad';
+  return { text: `${sign}${formatCents(Math.abs(amount))}${percent} vs ${label}`, trend };
 }
 
 /** A year ('2026') or month ('2026-03') from the URL; anything else means the whole period. */
