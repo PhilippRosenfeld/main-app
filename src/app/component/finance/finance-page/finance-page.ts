@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { EMPTY, catchError } from 'rxjs';
+import { ActivatedRoute, Router } from '@angular/router';
+import { EMPTY, catchError, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { EuroPipe } from '../euro.pipe';
 import { FinanceCalendarComponent } from '../finance-calendar/finance-calendar';
@@ -79,8 +80,17 @@ export class FinancePageComponent {
     ),
   );
 
-  /** Selected year ('YYYY') or month ('YYYY-MM'), or null for the whole period. */
-  protected readonly period = signal<string | null>(null);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+
+  /**
+   * Selected year ('YYYY') or month ('YYYY-MM'), or null for the whole period. Kept in the
+   * URL (?period=2026-03), so a reload keeps it and a link can point to one month.
+   */
+  protected readonly period = toSignal(
+    this.route.queryParamMap.pipe(map((params) => parsePeriod(params.get('period')))),
+    { requireSync: true },
+  );
 
   /** Totals of every month, independent of the selected period. */
   protected readonly allMonths = computed(() => monthlyTotals(this.data()?.transactions ?? []));
@@ -123,11 +133,22 @@ export class FinancePageComponent {
   });
 
   protected selectPeriod(value: string | null): void {
-    this.period.set(value || null);
+    // replaceUrl: switching periods should not fill the browser history.
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { period: value || null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   /** Selects a month; choosing it again goes back to its whole year. */
   protected toggleMonth(month: string): void {
-    this.period.set(month === this.period() ? month.slice(0, 4) : month);
+    this.selectPeriod(month === this.period() ? month.slice(0, 4) : month);
   }
+}
+
+/** A year ('2026') or month ('2026-03') from the URL; anything else means the whole period. */
+export function parsePeriod(value: string | null): string | null {
+  return value && /^\d{4}(-(0[1-9]|1[0-2]))?$/.test(value) ? value : null;
 }

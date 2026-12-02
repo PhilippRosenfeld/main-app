@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { Transaction } from '../finance.model';
 import { FinanceData, FinanceRepository } from '../finance.repository';
@@ -35,13 +37,17 @@ const DATA: FinanceData = {
   ],
 };
 
-async function render(load: () => Observable<FinanceData>) {
+async function render(load: () => Observable<FinanceData>, url = '/finance') {
   TestBed.configureTestingModule({
-    providers: [{ provide: FinanceRepository, useValue: { load } }],
+    providers: [
+      { provide: FinanceRepository, useValue: { load } },
+      provideRouter([{ path: 'finance', component: FinancePageComponent }]),
+    ],
   });
-  const fixture = TestBed.createComponent(FinancePageComponent);
-  await fixture.whenStable();
-  const element = fixture.nativeElement as HTMLElement;
+  const harness = await RouterTestingHarness.create();
+  await harness.navigateByUrl(url, FinancePageComponent);
+  const fixture = harness.fixture;
+  const element = harness.routeNativeElement!;
   const text = (selector: string) =>
     element.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim();
   const labels = (selector: string) =>
@@ -101,6 +107,33 @@ describe('FinancePageComponent', () => {
     await click('.period-months .chip', 'Feb');
 
     expect(text('[data-testid="income"]')).toBe('€2,000.00');
+  });
+
+  it('keeps the chosen period in the URL', async () => {
+    const { click } = await render(() => of(DATA));
+
+    await click('.period-years .chip', '2026');
+    await click('.period-months .chip', 'Feb');
+
+    expect(TestBed.inject(Router).url).toBe('/finance?period=2026-02');
+
+    await click('.period-years .chip', 'All');
+
+    expect(TestBed.inject(Router).url).toBe('/finance');
+  });
+
+  it('starts with the period from the URL', async () => {
+    const { text } = await render(() => of(DATA), '/finance?period=2026-02');
+
+    expect(text('[data-testid="income"]')).toBe('€1,000.00');
+  });
+
+  it('ignores a period in the URL that is not a year or month', async () => {
+    for (const period of ['2026-13', 'feb', '26-02']) {
+      TestBed.resetTestingModule();
+      const { text } = await render(() => of(DATA), `/finance?period=${period}`);
+      expect(text('[data-testid="income"]')).toBe('€2,000.00');
+    }
   });
 
   it('marks the public build as demo data', async () => {
