@@ -1,0 +1,55 @@
+<div class="page">
+  <header class="page-header">
+    <span class="eyebrow">Liber rationum</span>
+    <h1 class="title">Finanzen</h1>
+    <div class="status-line">
+      @if (failed()) {
+        <span class="status-error"
+          ><i class="bi bi-exclamation-triangle"></i> Finanzdaten nicht erreichbar</span
+        >
+      } @else if (isDemo) {
+        <span class="badge demo-badge"><i class="bi bi-eye"></i> Demo · erfundene Daten</span>
+      }
+    </div>
+  </header>
+
+  @if (data()) {
+    <div class="field finance-toolbar">
+      <label class="label" for="finance-period">Zeitraum</label>
+      <select
+        #periodSelect
+        id="finance-period"
+        class="select"
+        (change)="selectPeriod(periodSelect.value)"
+      >
+        <option value="" [selected]="period() === null">Gesamter Zeitraum</option>
+        @for (option of periodOptions(); track option.value) {
+          <option [value]="option.value" [selected]="option.value === period()">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="stat-row finance-summary">
+      <div class="stat">
+        <span class="stat-label"><i class="bi bi-arrow-down-left"></i> Einnahmen</span>
+        <span class="stat-value" data-testid="income">{{ summary().income | euro }}</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label"><i class="bi bi-arrow-up-right"></i> Ausgaben</span>
+        <span class="stat-value" data-testid="expense">{{ summary().expense | euro }}</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label"><i class="bi bi-calculator"></i> Saldo</span>
+        <span class="stat-value" data-testid="balance">{{ summary().balance | euro }}</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label"><i class="bi bi-piggy-bank"></i> Sparquote</span>
+        <span class="stat-value" data-testid="savings-rate">{{ summary().savingsRate }}</span>
+      </div>
+    </div>
+  } @else if (!failed()) {
+    <div class="status-line"><span class="spinner"></span> Lädt …</div>
+  }
+</div>

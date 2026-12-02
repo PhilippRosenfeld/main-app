@@ -23,6 +23,10 @@ export const routes: Routes = [
       import('./component/panopsys/panopsys.routes').then((m) => m.PANOPSYS_ROUTES),
   },
   {
+    path: 'finance',
+    loadChildren: () => import('./component/finance/finance.routes').then((m) => m.FINANCE_ROUTES),
+  },
+  {
     path: 'recipes',
     children: [
       { path: '', component: RecipesListComponent, title: 'Recipes · Mezzanine' },
