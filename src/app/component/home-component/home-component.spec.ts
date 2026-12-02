@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { ANONYMOUS } from '../../service/auth.interceptor';
 import { ThemeService } from '../../service/theme.service';
 import { HomeComponent, isRecentReading } from './home-component';
 
@@ -39,6 +40,8 @@ describe('HomeComponent', () => {
     const status = () => fixture.nativeElement.querySelector('.hero-status') as HTMLElement;
     const respond = async (body: object | null, error = false) => {
       const request = http.expectOne('/api/atmo');
+      // Sent for any visitor, so a 401 must not lead to the login page.
+      expect(request.request.context.get(ANONYMOUS)).toBe(true);
       if (error) request.flush('down', { status: 503, statusText: 'Unavailable' });
       else request.flush(body);
       await fixture.whenStable();

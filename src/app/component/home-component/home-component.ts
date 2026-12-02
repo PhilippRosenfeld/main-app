@@ -41,7 +41,8 @@ export class HomeComponent {
           : interval(CHECK_EVERY_MS).pipe(
               startWith(0),
               switchMap(() =>
-                this.atmo.getLatest().pipe(
+                // Any visitor sees the status, so a 401 must not send them to the login page.
+                this.atmo.getLatest({ anonymous: true }).pipe(
                   map((reading): PanopsysStatus =>
                     isRecentReading(reading.timestamp) ? 'active' : 'inactive',
                   ),
