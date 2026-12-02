@@ -32,6 +32,26 @@ export function chartPalette(): string[] {
   ].map(cssToken);
 }
 
+const SLICE_COLORS = 9;
+
+/** Categorical colors for slices (--slice-1 …), taken from the active theme. */
+export function slicePalette(): string[] {
+  return Array.from({ length: SLICE_COLORS }, (_, index) => cssToken(`--slice-${index + 1}`));
+}
+
+/**
+ * One color per slice, cycling through the palette. Slices sit in a ring, so the last
+ * slice also touches the first; when they would match, the last one gets another color.
+ */
+export function sliceColors(count: number, palette: string[]): string[] {
+  const colors = Array.from({ length: count }, (_, index) => palette[index % palette.length]);
+  if (count > 2 && colors[count - 1] === colors[0]) {
+    colors[count - 1] =
+      palette.find((color) => color !== colors[0] && color !== colors[count - 2]) ?? colors[0];
+  }
+  return colors;
+}
+
 /** Tooltip options matching the active style. */
 export function tooltipStyle() {
   const font = { family: cssToken('--font-num') };

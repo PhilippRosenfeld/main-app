@@ -225,6 +225,32 @@
   color-scheme: light;
 }
 
+/* Categorical colors for chart slices, shared by all styles; light and dark alternate,
+   so neighbouring slices stay apart. */
+:root {
+  --slice-1: #ede7dc;
+  --slice-2: #c3141f;
+  --slice-3: #9d8ad6;
+  --slice-4: #8e8981;
+  --slice-5: #d4608c;
+  --slice-6: #6a2c80;
+  --slice-7: #c9a3bb;
+  --slice-8: #5a5754;
+  --slice-9: #8e1d34;
+}
+
+:root[data-theme='light'] {
+  --slice-1: #1a1618;
+  --slice-2: #b0101a;
+  --slice-3: #8a76c8;
+  --slice-4: #8a847b;
+  --slice-5: #c94f7f;
+  --slice-6: #5b2470;
+  --slice-7: #a7809a;
+  --slice-8: #55504a;
+  --slice-9: #7a1830;
+}
+
 /* =====================================================================
    Base
    ===================================================================== */

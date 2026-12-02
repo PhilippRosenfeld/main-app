@@ -13,7 +13,7 @@ import {
 import Chart from 'chart.js/auto';
 import { ThemeService } from '../../../service/theme.service';
 import { EuroPipe } from '../euro.pipe';
-import { chartPalette, createChart, cssToken, tooltipStyle } from '../finance-chart';
+import { createChart, cssToken, sliceColors, slicePalette, tooltipStyle } from '../finance-chart';
 import { formatCents, formatPercent } from '../finance.format';
 import { Category, Transaction } from '../finance.model';
 import { categorySlices, totalsByCategory } from '../finance.stats';
@@ -50,8 +50,7 @@ export class FinanceCategoryChartComponent implements OnDestroy {
   protected readonly colors = computed(() => {
     this.theme.resolved();
     this.theme.style();
-    const palette = chartPalette();
-    return this.slices().map((_, index) => palette[index % palette.length]);
+    return sliceColors(this.slices().length, slicePalette());
   });
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
