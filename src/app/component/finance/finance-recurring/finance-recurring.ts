@@ -13,6 +13,10 @@ interface Arc {
   upcoming: boolean;
   /** Half the arc's width; larger arcs are drawn first, so smaller ones stay on top. */
   radius: number;
+  /** Start and end on the time axis, and the arc's highest point, in SVG units. */
+  start: number;
+  end: number;
+  apex: { x: number; y: number };
   tooltip: ArcTooltip;
 }
 
@@ -29,6 +33,8 @@ const WIDTH = 1000;
 const BASELINE = 170;
 const MAX_ARC_HEIGHT = 150;
 const PADDING = 12;
+/** Room below the axis for the year labels. */
+const HEIGHT = BASELINE + 26;
 
 const INTERVAL_NAMES: Record<number, string> = {
   1: 'Monthly',
@@ -160,6 +166,9 @@ export class FinanceRecurringComponent {
           width: 1 + 3 * Math.sqrt(payment.monthlyAmount / maxAmount),
           upcoming: !transaction,
           radius: rx,
+          start: from,
+          end: to,
+          apex: { x: from + rx, y: BASELINE - ry },
           tooltip: this.tooltip(payment, previous, transaction, date),
         };
       })
@@ -232,6 +241,64 @@ export class FinanceRecurringComponent {
     if (!(event.target as Element).classList.contains('rec-hit')) this.hovered.set(null);
   }
 
+  /** Arcs in time order, for stepping through them with the keyboard. */
+  private readonly timeline = computed(() =>
+    [...this.arcs()].sort((a, b) => a.end - b.end || a.start - b.start),
+  );
+
+  /** What the tooltip says, for screen readers. */
+  protected readonly announcement = computed(() => {
+    const tooltip = this.hovered()?.arc.tooltip;
+    return tooltip
+      ? [tooltip.title, tooltip.summary, tooltip.notes, tooltip.detail].filter(Boolean).join('. ')
+      : '';
+  });
+
+  /** The arrow keys step from arc to arc in time order, Home and End jump, Escape hides. */
+  protected stepArcs(event: KeyboardEvent): void {
+    const arcs = this.timeline();
+    if (!arcs.length) return;
+    const hovered = this.hovered();
+    const current = hovered ? arcs.indexOf(hovered.arc) : -1;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight':
+      case 'ArrowDown':
+        next = Math.min(current + 1, arcs.length - 1);
+        break;
+      case 'ArrowLeft':
+      case 'ArrowUp':
+        next = current < 0 ? arcs.length - 1 : Math.max(current - 1, 0);
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = arcs.length - 1;
+        break;
+      case 'Escape':
+        this.hovered.set(null);
+        return;
+      default:
+        return;
+    }
+    event.preventDefault();
+    this.showTooltipAtApex(arcs[next], event.currentTarget as SVGSVGElement);
+  }
+
+  /** Shows the tooltip above an arc's highest point, for keyboard use. */
+  private showTooltipAtApex(arc: Arc, svg: SVGSVGElement): void {
+    const chart = svg.closest('.rec-chart');
+    if (!chart) return;
+    const box = svg.getBoundingClientRect();
+    const bounds = chart.getBoundingClientRect();
+    // An arc cut off at the edge may have its highest point outside the diagram.
+    const apexX = Math.min(Math.max(arc.apex.x, 0), WIDTH);
+    const x = box.left - bounds.left + (apexX / WIDTH) * box.width;
+    const y = box.top - bounds.top + (arc.apex.y / HEIGHT) * box.height;
+    this.hovered.set({ arc, x, y, flip: x > bounds.width / 2 });
+  }
+
   private tooltip(
     payment: RecurringPayment,
     previous: Transaction,
@@ -260,7 +327,7 @@ export class FinanceRecurringComponent {
 
   protected readonly intervalName = intervalName;
   protected readonly formatDate = formatDate;
-  protected readonly viewBox = `0 0 ${WIDTH} ${BASELINE + 26}`;
+  protected readonly viewBox = `0 0 ${WIDTH} ${HEIGHT}`;
   protected readonly baseline = BASELINE;
   protected readonly width = WIDTH;
 }

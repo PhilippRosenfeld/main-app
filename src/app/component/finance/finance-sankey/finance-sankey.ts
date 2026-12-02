@@ -12,6 +12,7 @@ import {
 import Chart from 'chart.js/auto';
 import { Flow, SankeyController } from 'chartjs-chart-sankey';
 import { ThemeService } from '../../../service/theme.service';
+import { EuroPipe } from '../euro.pipe';
 import { createChart, cssToken, tooltipStyle, withAlpha } from '../finance-chart';
 import { formatCents } from '../finance.format';
 import { Category, Transaction } from '../finance.model';
@@ -21,14 +22,34 @@ import {
   SANKEY_LEFT_OVER,
   SANKEY_UNCATEGORIZED,
   SANKEY_UNCATEGORIZED_INCOME,
+  SankeyFlow,
   sankeyFlows,
 } from '../finance.sankey';
 
 Chart.register(SankeyController, Flow);
 
+/** Color token of a node: income gold, expenses red, the budget neutral, savings green. */
+export function nodeColorToken(key: string, kinds: Map<string, Category['kind']>): string {
+  if (key === SANKEY_BUDGET) return '--muted';
+  if (key === SANKEY_LEFT_OVER) return '--chart-3';
+  if (key === SANKEY_DEFICIT || key === SANKEY_UNCATEGORIZED_INCOME) return '--gold';
+  if (key === SANKEY_UNCATEGORIZED) return '--accent-ink';
+  return kinds.get(key) === 'income' ? '--gold' : '--accent-ink';
+}
+
+/**
+ * Which nodes get a label: those carrying at least 2% of the income. Labels of smaller
+ * nodes would overlap; their amounts stay in the tooltip.
+ */
+export function labelledNodes(flows: SankeyFlow[]): (node: { in: number; out: number }) => boolean {
+  const volume = flows.filter((f) => f.to === SANKEY_BUDGET).reduce((sum, f) => sum + f.flow, 0);
+  return (node) => Math.max(node.in, node.out) >= volume * 0.02;
+}
+
 /** Where the money of the selected period comes from and where it goes. */
 @Component({
   selector: 'app-finance-sankey',
+  imports: [EuroPipe],
   templateUrl: './finance-sankey.html',
   styles: `
     .sankey-wrap {
@@ -43,7 +64,7 @@ export class FinanceSankeyComponent implements OnDestroy {
   protected readonly flows = computed(() => sankeyFlows(this.transactions(), this.categories()));
 
   /** Display names for the node keys used by the flows. */
-  private readonly labels = computed(() => {
+  protected readonly labels = computed(() => {
     const labels: Record<string, string> = {
       [SANKEY_BUDGET]: 'Budget',
       [SANKEY_LEFT_OVER]: 'Left over',
@@ -107,22 +128,8 @@ export class FinanceSankeyComponent implements OnDestroy {
     const chart = this.chart;
     if (!chart) return;
 
-    // Labels of very small nodes would overlap; their amounts stay in the tooltip.
-    const volume = flows.filter((f) => f.to === SANKEY_BUDGET).reduce((sum, f) => sum + f.flow, 0);
-    const labelled = (node: { in: number; out: number }) =>
-      Math.max(node.in, node.out) >= volume * 0.02;
-
-    const income = cssToken('--gold');
-    const expense = cssToken('--accent-ink');
-    const neutral = cssToken('--muted');
-    const saved = cssToken('--chart-3');
-    const colorOf = (key: string) => {
-      if (key === SANKEY_BUDGET) return neutral;
-      if (key === SANKEY_LEFT_OVER) return saved;
-      if (key === SANKEY_DEFICIT || key === SANKEY_UNCATEGORIZED_INCOME) return income;
-      if (key === SANKEY_UNCATEGORIZED) return expense;
-      return kinds.get(key) === 'income' ? income : expense;
-    };
+    const labelled = labelledNodes(flows);
+    const colorOf = (key: string) => cssToken(nodeColorToken(key, kinds));
 
     chart.data.datasets = [
       {

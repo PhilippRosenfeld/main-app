@@ -80,6 +80,31 @@ describe('FinanceRecurringComponent', () => {
     expect(ended[0].textContent!.replace(/\s+/g, ' ')).toContain('Monthly · ended');
   });
 
+  it('steps through the arcs in time order with the arrow keys', async () => {
+    const { fixture, element, choose } = await render();
+    await choose('2025');
+    const svg = element.querySelector('.rec-arcs')!;
+    const press = async (key: string) => {
+      svg.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      await fixture.whenStable();
+    };
+    const summary = () => element.querySelector('.rec-tooltip span')?.textContent?.trim();
+
+    await press('Home');
+    // The earliest arc ends at the second rent payment.
+    expect(summary()).toBe('3 Feb 2025 · €850.00');
+
+    await press('ArrowRight');
+    expect(summary()).toBe('20 Feb 2025 · €9.99');
+    expect(element.querySelector('[aria-live]')!.textContent).toContain('Cancelled after this one');
+
+    await press('ArrowLeft');
+    expect(summary()).toBe('3 Feb 2025 · €850.00');
+
+    await press('Escape');
+    expect(element.querySelector('.rec-tooltip')).toBeNull();
+  });
+
   it('shows the transaction and its notes when pointing at an arc', async () => {
     const { fixture, element, choose } = await render();
     await choose('2025');

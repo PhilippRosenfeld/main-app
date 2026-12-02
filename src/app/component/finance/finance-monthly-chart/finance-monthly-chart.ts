@@ -12,12 +12,21 @@ import {
 import Chart from 'chart.js/auto';
 import { ThemeService } from '../../../service/theme.service';
 import { createChart, cssToken, tooltipStyle, withAlpha } from '../finance-chart';
+import { EuroPipe } from '../euro.pipe';
 import { formatCents, formatCentsRounded, formatMonth } from '../finance.format';
 import { MonthTotal } from '../finance.stats';
+
+/** Bar colors per month: months outside the selected year or month are dimmed. */
+export function barColors(months: MonthTotal[], selected: string | null, color: string): string[] {
+  return months.map(({ month }) =>
+    selected === null || month.startsWith(selected) ? color : withAlpha(color, 0.3),
+  );
+}
 
 /** Income and expenses per month as bars. Clicking a month selects it as the period. */
 @Component({
   selector: 'app-finance-monthly-chart',
+  imports: [EuroPipe],
   templateUrl: './finance-monthly-chart.html',
 })
 export class FinanceMonthlyChartComponent implements OnDestroy {
@@ -25,6 +34,8 @@ export class FinanceMonthlyChartComponent implements OnDestroy {
   /** Selected period ('YYYY' or 'YYYY-MM'); months outside it are dimmed. */
   readonly selected = input<string | null>(null);
   readonly selectedChange = output<string | null>();
+
+  protected readonly formatMonth = formatMonth;
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly theme = inject(ThemeService);
@@ -92,12 +103,7 @@ export class FinanceMonthlyChartComponent implements OnDestroy {
     const chart = this.chart;
     if (!chart) return;
 
-    const colors = (token: string) => {
-      const color = cssToken(token);
-      return months.map(({ month }) =>
-        selected === null || month.startsWith(selected) ? color : withAlpha(color, 0.3),
-      );
-    };
+    const colors = (token: string) => barColors(months, selected, cssToken(token));
     const bar = { borderRadius: 1, maxBarThickness: 26 };
 
     chart.data.labels = months.map(({ month }) => formatMonth(month, 'short'));

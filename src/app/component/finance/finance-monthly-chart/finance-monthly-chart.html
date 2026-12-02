@@ -10,7 +10,31 @@
   </div>
 
   <div class="chart-wrap">
-    <canvas #canvas role="img" aria-label="Income and expenses per month"></canvas>
+    <!-- The table below carries the same figures for screen readers. -->
+    <canvas #canvas aria-hidden="true"></canvas>
+  </div>
+  <div class="visually-hidden">
+    <table>
+      <caption>
+        Income and expenses per month
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Month</th>
+          <th scope="col">Income</th>
+          <th scope="col">Expenses</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (month of months(); track month.month) {
+          <tr>
+            <th scope="row">{{ formatMonth(month.month) }}</th>
+            <td>{{ month.income | euro }}</td>
+            <td>{{ month.expense | euro }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
   </div>
   <p class="muted chart-note">
     @if (selected()?.length === 7) {

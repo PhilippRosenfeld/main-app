@@ -64,9 +64,12 @@
       <svg
         class="rec-arcs"
         [attr.viewBox]="viewBox"
-        role="img"
-        aria-label="Recurring payments over time; each arc joins two payments"
+        role="group"
+        tabindex="0"
+        aria-label="Recurring payments over time; each arc joins two payments. Use the arrow keys to step through them."
         (pointerdown)="tapChart($event)"
+        (keydown)="stepArcs($event)"
+        (focusout)="hovered.set(null)"
       >
         @for (year of yearMarks(); track year.year) {
           <line
@@ -128,10 +131,11 @@
           <span class="muted">{{ hover.arc.tooltip.detail }}</span>
         </div>
       }
+      <p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>
     </div>
     <p class="muted chart-note">
-      Each arc joins two payments; dashed arcs lead to the next expected one. Point at an arc for
-      details, or choose a payment below to highlight it.
+      Each arc joins two payments; dashed arcs lead to the next expected one. Point at an arc, or
+      focus the diagram and use the arrow keys, for details. Choose a payment below to highlight it.
     </p>
 
     <table class="rec-table">

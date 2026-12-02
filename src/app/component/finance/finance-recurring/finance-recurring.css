@@ -21,6 +21,11 @@
   overflow: hidden;
 }
 
+.rec-arcs:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 4px;
+}
+
 .rec-arcs path {
   fill: none;
   opacity: 0.65;
