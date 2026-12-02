@@ -19,3 +19,9 @@ export function addMonths(date: IsoDate, months: number): IsoDate {
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${target.getUTCFullYear()}-${pad(target.getUTCMonth() + 1)}-${pad(Math.min(day, lastDay))}`;
 }
+
+/** Today's date where the visitor is; toISOString() would give the UTC date. */
+export function today(now = new Date()): IsoDate {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}

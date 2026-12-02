@@ -1,0 +1,177 @@
+<section class="panel" aria-labelledby="txf-heading">
+  <h2 class="panel-title" id="txf-heading">
+    <i class="bi" [class.bi-plus-lg]="!transaction()" [class.bi-pencil]="transaction()"></i>
+    {{ transaction() ? 'Edit transaction' : 'New transaction' }}
+  </h2>
+
+  <form (submit)="submit($event)" novalidate>
+    <div class="kind-switch" role="group" aria-label="Kind">
+      @for (option of kinds; track option.value) {
+        <button
+          type="button"
+          class="chip"
+          [class.is-active]="option.value === kind()"
+          [attr.aria-pressed]="option.value === kind()"
+          (click)="setKind(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label class="label" for="txf-date">Date</label>
+        <input
+          #dateInput
+          id="txf-date"
+          class="text-input"
+          type="date"
+          required
+          [value]="date()"
+          (input)="date.set(dateInput.value)"
+        />
+      </div>
+      <div class="field">
+        <label class="label" for="txf-amount">Amount (€)</label>
+        <input
+          #amountInput
+          id="txf-amount"
+          class="text-input"
+          type="number"
+          inputmode="decimal"
+          min="0.01"
+          step="0.01"
+          required
+          [value]="amount()"
+          (input)="amount.set(amountInput.value)"
+        />
+      </div>
+      <div class="field form-wide">
+        <label class="label" for="txf-title">Title</label>
+        <input
+          #titleInput
+          id="txf-title"
+          class="text-input"
+          type="text"
+          required
+          [value]="title()"
+          (input)="title.set(titleInput.value)"
+          (blur)="suggestCategory()"
+        />
+      </div>
+      <div class="field">
+        <label class="label" for="txf-account">
+          {{ kind() === 'income' ? 'To account' : 'From account' }}
+        </label>
+        <select
+          #accountSelect
+          id="txf-account"
+          class="select"
+          (change)="accountId.set(toNumber(accountSelect.value))"
+        >
+          @for (account of accounts(); track account.id) {
+            <option [value]="account.id" [selected]="account.id === accountId()">
+              {{ account.name }} · {{ account.owner }}
+            </option>
+          }
+        </select>
+      </div>
+      @if (kind() === 'transfer') {
+        <div class="field">
+          <label class="label" for="txf-to-account">To account</label>
+          <select
+            #toAccountSelect
+            id="txf-to-account"
+            class="select"
+            (change)="toAccountId.set(toNumber(toAccountSelect.value))"
+          >
+            @for (account of accounts(); track account.id) {
+              <option [value]="account.id" [selected]="account.id === toAccountId()">
+                {{ account.name }} · {{ account.owner }}
+              </option>
+            }
+          </select>
+        </div>
+      } @else {
+        <div class="field">
+          <label class="label" for="txf-category">Category</label>
+          <select
+            #categorySelect
+            id="txf-category"
+            class="select"
+            (change)="categoryId.set(toNumber(categorySelect.value))"
+          >
+            <option value="" [selected]="categoryId() === null">No category</option>
+            @for (option of categoryChoices(); track option.id) {
+              <option [value]="option.id" [selected]="option.id === categoryId()">
+                {{ option.label }}
+              </option>
+            }
+          </select>
+        </div>
+      }
+      <div class="field form-wide">
+        <label class="label" for="txf-tags"
+          >Tags <span class="muted">(comma-separated)</span></label
+        >
+        <input
+          #tagsInput
+          id="txf-tags"
+          class="text-input"
+          type="text"
+          placeholder="holiday, gift"
+          [value]="tags()"
+          (input)="tags.set(tagsInput.value)"
+        />
+      </div>
+      <div class="field form-wide">
+        <label class="label" for="txf-notes">Notes</label>
+        <textarea
+          #notesInput
+          id="txf-notes"
+          class="text-input"
+          [value]="notes()"
+          (input)="notes.set(notesInput.value)"
+        ></textarea>
+      </div>
+      <label class="check form-wide">
+        <input
+          #recurringInput
+          type="checkbox"
+          [checked]="recurring()"
+          (change)="recurring.set(recurringInput.checked)"
+        />
+        Recurring payment
+      </label>
+    </div>
+
+    @if (error()) {
+      <p class="form-error" role="alert">{{ error() }}</p>
+    }
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="busy()">
+        <i class="bi bi-check-lg"></i> Save
+      </button>
+      <button type="button" class="btn" [disabled]="busy()" (click)="closed.emit()">Cancel</button>
+      @if (transaction(); as existing) {
+        @if (confirmingDelete()) {
+          <button
+            type="button"
+            class="btn btn-danger"
+            [disabled]="busy()"
+            (click)="remove.emit(existing.id)"
+          >
+            <i class="bi bi-trash"></i> Delete for good
+          </button>
+          <button type="button" class="btn" (click)="confirmingDelete.set(false)">Keep it</button>
+        } @else {
+          <button type="button" class="btn btn-danger" (click)="confirmingDelete.set(true)">
+            <i class="bi bi-trash"></i> Delete
+          </button>
+        }
+      }
+    </div>
+  </form>
+</section>

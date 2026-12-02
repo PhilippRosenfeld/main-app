@@ -6,6 +6,11 @@ import { environment } from '../../../../environments/environment';
 import { EuroPipe } from '../euro.pipe';
 import { FinanceBalanceChartComponent } from '../finance-balance-chart/finance-balance-chart';
 import { BudgetSave, FinanceBudgetsComponent } from '../finance-budgets/finance-budgets';
+import { FinanceImportComponent } from '../finance-import/finance-import';
+import {
+  FinanceTransactionFormComponent,
+  TransactionSave,
+} from '../finance-transaction-form/finance-transaction-form';
 import { FinanceCalendarComponent } from '../finance-calendar/finance-calendar';
 import { FinanceCategoryChartComponent } from '../finance-category-chart/finance-category-chart';
 import { FinanceMonthlyChartComponent } from '../finance-monthly-chart/finance-monthly-chart';
@@ -13,6 +18,7 @@ import { FinanceRecurringComponent } from '../finance-recurring/finance-recurrin
 import { FinanceSankeyComponent } from '../finance-sankey/finance-sankey';
 import { FinanceTransactionsComponent } from '../finance-transactions/finance-transactions';
 import { MONTH_NAMES, formatCents, formatMonth, formatPercent } from '../finance.format';
+import { CategoryRuleDraft, Transaction, TransactionDraft } from '../finance.model';
 import { change, comparisonPeriods, periodTotals } from '../finance.periods';
 import { FinanceRepository } from '../finance.repository';
 import { monthlyTotals, savingsRate } from '../finance.stats';
@@ -24,6 +30,8 @@ import { monthlyTotals, savingsRate } from '../finance.stats';
     FinanceBalanceChartComponent,
     FinanceBudgetsComponent,
     FinanceCalendarComponent,
+    FinanceImportComponent,
+    FinanceTransactionFormComponent,
     FinanceCategoryChartComponent,
     FinanceMonthlyChartComponent,
     FinanceRecurringComponent,
@@ -51,6 +59,17 @@ import { monthlyTotals, savingsRate } from '../finance.stats';
     .period-months .chip:disabled {
       opacity: 0.35;
       cursor: default;
+    }
+
+    .finance-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .finance-editor {
+      margin-bottom: 1.5rem;
     }
 
     .finance-notice {
@@ -113,6 +132,9 @@ export class FinancePageComponent {
     ),
   );
 
+  /** The transaction in the form: 'new' for an empty form, null when the form is closed. */
+  protected readonly editing = signal<Transaction | 'new' | null>(null);
+  protected readonly importing = signal(false);
   /** A save is running; the forms disable their buttons meanwhile. */
   protected readonly busy = signal(false);
   protected readonly notice = signal<string | null>(null);
@@ -184,6 +206,53 @@ export class FinancePageComponent {
       };
     });
   });
+
+  protected openForm(transaction: Transaction | 'new'): void {
+    this.importing.set(false);
+    this.actionError.set(null);
+    this.editing.set(transaction);
+  }
+
+  protected closeForm(): void {
+    this.editing.set(null);
+  }
+
+  protected openImport(): void {
+    this.editing.set(null);
+    this.actionError.set(null);
+    this.importing.set(true);
+  }
+
+  protected saveTransaction({ id, draft }: TransactionSave): void {
+    const request =
+      id === null
+        ? this.repository.createTransaction(draft)
+        : this.repository.updateTransaction({ ...draft, id });
+    this.run(request, id === null ? 'Transaction added.' : 'Transaction saved.', () =>
+      this.editing.set(null),
+    );
+  }
+
+  protected deleteTransaction(id: number): void {
+    this.run(this.repository.deleteTransaction(id), 'Transaction deleted.', () =>
+      this.editing.set(null),
+    );
+  }
+
+  protected importTransactions(drafts: TransactionDraft[]): void {
+    const count = `${drafts.length} ${drafts.length === 1 ? 'transaction' : 'transactions'}`;
+    this.run(this.repository.importTransactions(drafts), `Imported ${count}.`, () =>
+      this.importing.set(false),
+    );
+  }
+
+  protected addRule(draft: CategoryRuleDraft): void {
+    this.run(this.repository.createRule(draft), null);
+  }
+
+  protected deleteRule(id: number): void {
+    this.run(this.repository.deleteRule(id), null);
+  }
 
   protected saveBudget({ categoryId, amount }: BudgetSave): void {
     this.run(this.repository.saveBudget(categoryId, amount), null);

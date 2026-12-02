@@ -98,3 +98,14 @@
     display: none;
   }
 }
+
+.tx-table .tx-edit {
+  width: 1px;
+  padding-block: 0.2rem;
+}
+
+.tx-edit .icon-btn {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}

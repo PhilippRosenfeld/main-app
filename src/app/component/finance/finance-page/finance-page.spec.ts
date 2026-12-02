@@ -39,10 +39,14 @@ const DATA: FinanceData = {
   rules: [],
 };
 
-async function render(load: () => Observable<FinanceData>, url = '/finance') {
+async function render(
+  load: () => Observable<FinanceData>,
+  url = '/finance',
+  repository: Partial<FinanceRepository> = {},
+) {
   TestBed.configureTestingModule({
     providers: [
-      { provide: FinanceRepository, useValue: { load } },
+      { provide: FinanceRepository, useValue: { writable: false, load, ...repository } },
       provideRouter([{ path: 'finance', component: FinancePageComponent }]),
     ],
   });
@@ -179,5 +183,75 @@ describe('FinancePageComponent comparisons', () => {
     const { element } = await render(() => of(DATA));
 
     expect(element.querySelector('.stat-delta')).toBeNull();
+  });
+});
+
+describe('FinancePageComponent editing', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('offers no edit controls for read-only data', async () => {
+    const { element } = await render(() => of(DATA));
+
+    expect(element.textContent).not.toContain('Add transaction');
+    expect(element.textContent).not.toContain('Import CSV');
+    expect(element.querySelector('.tx-edit')).toBeNull();
+    expect(element.querySelector('.budget-form')).toBeNull();
+  });
+
+  it('adds a transaction and loads the data again', async () => {
+    const load = vi.fn(() => of(DATA));
+    const createTransaction = vi.fn((draft: Transaction) => of({ ...draft, id: 99 }));
+    const { fixture, element, click } = await render(load, '/finance', {
+      writable: true,
+      createTransaction,
+    } as Partial<FinanceRepository>);
+
+    await click('.finance-actions .btn', 'Add transaction');
+    const type = (selector: string, value: string) => {
+      const input = element.querySelector<HTMLInputElement>(selector)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    };
+    type('#txf-date', '2026-02-10');
+    type('#txf-amount', '12.5');
+    type('#txf-title', 'Bakery');
+    type('#txf-tags', 'breakfast, weekend');
+    element.querySelector<HTMLFormElement>('app-finance-transaction-form form')!.requestSubmit();
+    await fixture.whenStable();
+
+    expect(createTransaction).toHaveBeenCalledWith({
+      title: 'Bakery',
+      amount: 1250,
+      date: '2026-02-10',
+      sourceAccountId: 1,
+      targetAccountId: null,
+      categoryId: null,
+      tags: ['breakfast', 'weekend'],
+      notes: null,
+      recurring: false,
+    });
+    expect(load).toHaveBeenCalledTimes(2);
+    expect(element.querySelector('app-finance-transaction-form')).toBeNull();
+    expect(element.querySelector('.finance-notice')!.textContent!.trim()).toBe(
+      'Transaction added.',
+    );
+  });
+
+  it('keeps the form open and says so when saving fails', async () => {
+    const { fixture, element, click } = await render(() => of(DATA), '/finance', {
+      writable: true,
+      updateTransaction: () => throwError(() => new Error('offline')),
+    } as Partial<FinanceRepository>);
+
+    element.querySelector<HTMLButtonElement>('.tx-edit button')!.click();
+    await fixture.whenStable();
+    await click('app-finance-transaction-form button', 'Save');
+
+    expect(element.querySelector('app-finance-transaction-form')).not.toBeNull();
+    expect(element.querySelector('.finance-notice.status-error')).not.toBeNull();
   });
 });

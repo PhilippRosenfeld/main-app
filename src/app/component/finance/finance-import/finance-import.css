@@ -1,0 +1,138 @@
+.imp-file {
+  max-width: 100%;
+  font-family: var(--font-ui);
+  font-size: var(--ui-size);
+}
+
+.imp-mapping {
+  margin-top: 1.25rem;
+}
+
+.imp-mapping summary {
+  margin-bottom: 0.9rem;
+  cursor: pointer;
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--ui-size);
+}
+
+.imp-title-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.imp-title-columns legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+}
+
+.imp-preview {
+  max-height: 420px;
+  margin-top: 1.25rem;
+  overflow: auto;
+  border: 1px solid var(--rule);
+}
+
+.imp-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.imp-table th {
+  position: sticky;
+  top: 0;
+  padding: 0.45rem 0.5rem;
+  border-bottom: 1px solid var(--rule-strong);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: var(--ui-size);
+  font-weight: 400;
+  text-align: left;
+}
+
+.imp-table td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: top;
+}
+
+.imp-table .select {
+  min-width: 150px;
+}
+
+.imp-table tr.is-skipped td {
+  opacity: 0.55;
+}
+
+.imp-date,
+.imp-amount {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.imp-table .imp-amount {
+  text-align: right;
+}
+
+[data-kind='income'] {
+  color: var(--gold);
+}
+
+[data-kind='expense'] {
+  color: var(--accent-ink);
+}
+
+.imp-status {
+  display: block;
+  color: var(--accent-ink);
+  font-size: 0.85em;
+  font-style: italic;
+}
+
+.imp-rules-title {
+  margin: 2rem 0 0.3rem;
+  font-size: 1.05em;
+}
+
+.imp-hint {
+  margin: 0 0 0.8rem;
+}
+
+.imp-rules {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.imp-rules li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.imp-rules .icon-btn {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+}
+
+.imp-rule-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.imp-rule-form .field {
+  flex: 1 1 180px;
+}

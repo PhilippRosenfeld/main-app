@@ -41,12 +41,15 @@
           <th class="tx-optional">Category</th>
           <th class="tx-optional">Account</th>
           <th class="tx-amount">Amount</th>
+          @if (editable()) {
+            <th><span class="visually-hidden">Edit</span></th>
+          }
         </tr>
       </thead>
       @for (group of groups(); track group.month) {
         <tbody>
           <tr class="tx-month">
-            <th colspan="5" scope="rowgroup">{{ group.label }}</th>
+            <th [attr.colspan]="editable() ? 6 : 5" scope="rowgroup">{{ group.label }}</th>
           </tr>
           @for (row of group.rows; track row.id) {
             <tr>
@@ -62,6 +65,18 @@
               <td class="tx-amount" [attr.data-kind]="row.kind">
                 {{ row.sign }}{{ row.amount | euro }}
               </td>
+              @if (editable()) {
+                <td class="tx-edit">
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    [attr.aria-label]="'Edit ' + row.title + ', ' + formatDate(row.date)"
+                    (click)="edit.emit(row.transaction)"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                </td>
+              }
             </tr>
           }
         </tbody>

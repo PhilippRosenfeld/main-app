@@ -1,11 +1,13 @@
-import { Component, computed, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { EuroPipe } from '../euro.pipe';
+import { categoryOptions } from '../finance.categories';
 import { formatDate, formatMonth } from '../finance.format';
 import { Account, Category, Cents, Transaction } from '../finance.model';
 import { TransactionKind, classify } from '../finance.stats';
 
 interface Row {
   id: number;
+  transaction: Transaction;
   date: string;
   title: string;
   notes: string | null;
@@ -31,6 +33,9 @@ export class FinanceTransactionsComponent {
   readonly transactions = input.required<Transaction[]>();
   readonly categories = input.required<Category[]>();
   readonly accounts = input.required<Account[]>();
+  /** Shows an edit button on every row; off for read-only data. */
+  readonly editable = input(false);
+  readonly edit = output<Transaction>();
 
   /** Selected category id; null shows all. A parent category also matches its children. */
   protected readonly categoryFilter = signal<number | null>(null);
@@ -43,19 +48,7 @@ export class FinanceTransactionsComponent {
     () => new Map(this.accounts().map((account) => [account.id, account])),
   );
 
-  /** Parents followed by their children, for the category select. */
-  protected readonly categoryOptions = computed(() => {
-    const all = this.categories();
-    const options: { id: number; label: string }[] = [];
-    const addWithChildren = (parentId: number | null, depth: number) => {
-      for (const category of all.filter((c) => c.parentId === parentId)) {
-        options.push({ id: category.id, label: '— '.repeat(depth) + category.name });
-        addWithChildren(category.id, depth + 1);
-      }
-    };
-    addWithChildren(null, 0);
-    return options;
-  });
+  protected readonly categoryOptions = computed(() => categoryOptions(this.categories()));
 
   protected readonly rows = computed<Row[]>(() => {
     const allowed = this.allowedCategories();
@@ -140,6 +133,7 @@ export class FinanceTransactionsComponent {
 
     return {
       id: transaction.id,
+      transaction,
       date: transaction.date,
       title: transaction.title,
       notes: transaction.notes,
@@ -154,3 +148,4 @@ export class FinanceTransactionsComponent {
     };
   }
 }
+

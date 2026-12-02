@@ -15,11 +15,48 @@
 
   @if (data(); as data) {
     @if (writable) {
+      <div class="finance-actions">
+        <button type="button" class="btn" (click)="openForm('new')">
+          <i class="bi bi-plus-lg"></i> Add transaction
+        </button>
+        <button type="button" class="btn" (click)="openImport()">
+          <i class="bi bi-upload"></i> Import CSV
+        </button>
+      </div>
       @if (notice()) {
         <p class="finance-notice muted" role="status">{{ notice() }}</p>
       }
       @if (actionError()) {
         <p class="finance-notice status-error" role="alert">{{ actionError() }}</p>
+      }
+      @if (editing(); as edited) {
+        <div class="finance-editor">
+          <app-finance-transaction-form
+            [transaction]="edited === 'new' ? null : edited"
+            [accounts]="data.accounts"
+            [categories]="data.categories"
+            [rules]="data.rules"
+            [busy]="busy()"
+            (save)="saveTransaction($event)"
+            (remove)="deleteTransaction($event)"
+            (closed)="closeForm()"
+          />
+        </div>
+      }
+      @if (importing()) {
+        <div class="finance-editor">
+          <app-finance-import
+            [accounts]="data.accounts"
+            [categories]="data.categories"
+            [rules]="data.rules"
+            [existing]="data.transactions"
+            [busy]="busy()"
+            (import)="importTransactions($event)"
+            (addRule)="addRule($event)"
+            (deleteRule)="deleteRule($event)"
+            (closed)="importing.set(false)"
+          />
+        </div>
       }
     }
 
@@ -138,6 +175,8 @@
       [transactions]="transactions()"
       [categories]="data.categories"
       [accounts]="data.accounts"
+      [editable]="writable"
+      (edit)="openForm($event)"
     />
   } @else if (!failed()) {
     <div class="status-line"><span class="spinner"></span> Loading …</div>

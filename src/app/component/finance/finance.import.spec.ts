@@ -1,0 +1,145 @@
+import {
+  BANK_PRESETS,
+  ColumnMapping,
+  categorize,
+  isDuplicate,
+  presetMapping,
+  readRows,
+  toDraft,
+} from './finance.import';
+import { tx } from './finance.testing';
+
+const preset = (id: string) => BANK_PRESETS.find((candidate) => candidate.id === id)!;
+
+describe('presetMapping', () => {
+  it('finds the columns of a George export by their header names', () => {
+    const header = ['Buchungsdatum', 'Valutadatum', 'Partnername', 'Betrag', 'Buchungs-Info'];
+
+    expect(presetMapping(preset('george'), header)).toEqual({
+      hasHeader: true,
+      decimal: ',',
+      dateFormat: 'DMY',
+      date: 0,
+      amount: 3,
+      title: [2, 4],
+      notes: null,
+    });
+  });
+
+  it('uses fixed positions for Mein ELBA, which writes no header', () => {
+    const firstRow = ['02.01.2026', 'BILLA DANKT', '02.01.2026', '-12,30', 'EUR', '02.01.2026'];
+
+    expect(presetMapping(preset('raiffeisen'), firstRow)).toMatchObject({
+      hasHeader: false,
+      date: 0,
+      amount: 3,
+      title: [1],
+    });
+  });
+
+  it('leaves columns open that the header does not have', () => {
+    const mapping = presetMapping(preset('n26'), ['Something', 'Else']);
+
+    expect(mapping.date).toBeNull();
+    expect(mapping.amount).toBeNull();
+    expect(mapping.title).toEqual([]);
+  });
+});
+
+describe('readRows', () => {
+  const mapping: ColumnMapping = {
+    hasHeader: true,
+    decimal: ',',
+    dateFormat: 'DMY',
+    date: 0,
+    amount: 2,
+    title: [1, 3],
+    notes: null,
+  };
+
+  it('reads date, signed amount and a joined title', () => {
+    const rows = readRows(
+      [
+        ['Datum', 'Partner', 'Betrag', 'Text'],
+        ['03.02.2026', 'BILLA  AG', '-23,40', 'Filiale  1100'],
+        ['01.02.2026', 'Employer', '2.500,00', ''],
+      ],
+      mapping,
+    );
+
+    expect(rows).toEqual([
+      {
+        line: 2,
+        date: '2026-02-03',
+        amount: -2340,
+        title: 'BILLA AG · Filiale 1100',
+        notes: null,
+        problem: null,
+      },
+      {
+        line: 3,
+        date: '2026-02-01',
+        amount: 250000,
+        title: 'Employer',
+        notes: null,
+        problem: null,
+      },
+    ]);
+  });
+
+  it('names the problem of a row it cannot import', () => {
+    const problems = readRows(
+      [
+        ['header'],
+        ['31.02.2026', 'A', '-1,00'],
+        ['01.02.2026', 'B', 'x'],
+        ['01.02.2026', '', '-1,00'],
+      ],
+      mapping,
+    ).map((row) => row.problem);
+
+    expect(problems).toEqual(['No valid date', 'No valid amount', 'No title']);
+  });
+});
+
+describe('categorize', () => {
+  const rules = [
+    { id: 1, pattern: 'billa', categoryId: 30 },
+    { id: 2, pattern: 'BILLA Plus', categoryId: 31 },
+  ];
+
+  it('matches regardless of case and prefers the longer pattern', () => {
+    expect(categorize('Bezahlung BILLA DANKT', rules)).toBe(30);
+    expect(categorize('billa plus 1100 Wien', rules)).toBe(31);
+    expect(categorize('SPAR', rules)).toBeNull();
+  });
+});
+
+describe('toDraft', () => {
+  it('turns negative amounts into expenses and positive ones into income', () => {
+    const row = { line: 2, date: '2026-02-03', title: 'BILLA', notes: null, problem: null };
+
+    expect(toDraft({ ...row, amount: -2340 }, 1, 30)).toMatchObject({
+      amount: 2340,
+      sourceAccountId: 1,
+      targetAccountId: null,
+      categoryId: 30,
+    });
+    expect(toDraft({ ...row, amount: 5000 }, 1, null)).toMatchObject({
+      amount: 5000,
+      sourceAccountId: null,
+      targetAccountId: 1,
+    });
+  });
+});
+
+describe('isDuplicate', () => {
+  it('finds a saved transaction with the same date, amount, account and title', () => {
+    const saved = [{ ...tx('2026-02-03', 2340, 1, null), title: 'BILLA' }];
+    const draft = { ...saved[0], title: 'billa' };
+
+    expect(isDuplicate(draft, saved)).toBe(true);
+    expect(isDuplicate({ ...draft, amount: 2341 }, saved)).toBe(false);
+    expect(isDuplicate({ ...draft, sourceAccountId: 2 }, saved)).toBe(false);
+  });
+});
