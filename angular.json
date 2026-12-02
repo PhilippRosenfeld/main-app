@@ -73,6 +73,10 @@
                 {
                   "replace": "src/environments/environment.ts",
                   "with": "src/environments/environment.lan.ts"
+                },
+                {
+                  "replace": "src/app/component/finance/finance.repository.provider.ts",
+                  "with": "src/app/component/finance/finance.repository.provider.lan.ts"
                 }
               ]
             }
