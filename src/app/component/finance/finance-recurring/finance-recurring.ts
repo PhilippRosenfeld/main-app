@@ -2,7 +2,8 @@ import { Component, computed, input, signal } from '@angular/core';
 import { EuroPipe } from '../euro.pipe';
 import { formatCents, formatDate } from '../finance.format';
 import { Category, IsoDate, Transaction } from '../finance.model';
-import { RecurringPayment, addMonths, recurringPayments } from '../finance.stats';
+import { addMonths } from '../finance.dates';
+import { RecurringPayment, recurringPayments } from '../finance.recurring';
 
 interface Arc {
   key: string;

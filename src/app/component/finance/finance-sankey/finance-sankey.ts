@@ -22,7 +22,7 @@ import {
   SANKEY_UNCATEGORIZED,
   SANKEY_UNCATEGORIZED_INCOME,
   sankeyFlows,
-} from '../finance.stats';
+} from '../finance.sankey';
 
 Chart.register(SankeyController, Flow);
 
