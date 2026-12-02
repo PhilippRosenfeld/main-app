@@ -72,6 +72,21 @@
       <span class="relic-cta">{{ theme.cta() }} <i class="bi bi-arrow-right"></i></span>
     </a>
 
+    <a class="panel card-link relic" routerLink="/finance">
+      <span class="relic-num">X</span>
+      <span class="relic-glyph">☉</span>
+      <span class="relic-tag" data-locked="false">{{ isDemo ? 'Public · demo' : 'Home' }}</span>
+      <h2 class="relic-title">Finance</h2>
+      <p class="relic-motto">Liber rationum</p>
+      <p class="relic-desc">
+        Income, expenses and where the money goes.
+        @if (isDemo) {
+          Shown with made-up figures.
+        }
+      </p>
+      <span class="relic-cta">{{ theme.cta() }} <i class="bi bi-arrow-right"></i></span>
+    </a>
+
     <a class="panel card-link relic" routerLink="/recipes">
       <span class="relic-num">XXI</span>
       <span class="relic-glyph">🜍</span>
