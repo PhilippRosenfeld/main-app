@@ -1,0 +1,68 @@
+.budget-list {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.budget-line {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.budget-name {
+  flex: 1;
+}
+
+.budget-figures {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.budget-line .icon-btn {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+}
+
+.budget-bar {
+  height: 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.budget-fill {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+
+.is-over .budget-fill {
+  background: var(--accent-ink);
+}
+
+.budget-summary {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.85em;
+}
+
+.is-over .budget-summary {
+  color: var(--accent-ink);
+}
+
+.budget-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.budget-form .field {
+  flex: 1 1 160px;
+}

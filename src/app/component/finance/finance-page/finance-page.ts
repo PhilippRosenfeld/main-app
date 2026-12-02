@@ -1,10 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { EMPTY, catchError, map } from 'rxjs';
+import { BehaviorSubject, EMPTY, Observable, catchError, map, switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { EuroPipe } from '../euro.pipe';
 import { FinanceBalanceChartComponent } from '../finance-balance-chart/finance-balance-chart';
+import { BudgetSave, FinanceBudgetsComponent } from '../finance-budgets/finance-budgets';
 import { FinanceCalendarComponent } from '../finance-calendar/finance-calendar';
 import { FinanceCategoryChartComponent } from '../finance-category-chart/finance-category-chart';
 import { FinanceMonthlyChartComponent } from '../finance-monthly-chart/finance-monthly-chart';
@@ -21,6 +22,7 @@ import { monthlyTotals, savingsRate } from '../finance.stats';
   imports: [
     EuroPipe,
     FinanceBalanceChartComponent,
+    FinanceBudgetsComponent,
     FinanceCalendarComponent,
     FinanceCategoryChartComponent,
     FinanceMonthlyChartComponent,
@@ -49,6 +51,10 @@ import { monthlyTotals, savingsRate } from '../finance.stats';
     .period-months .chip:disabled {
       opacity: 0.35;
       cursor: default;
+    }
+
+    .finance-notice {
+      margin: 0 0 1.25rem;
     }
 
     .stat-delta {
@@ -87,17 +93,30 @@ export class FinancePageComponent {
   private readonly repository = inject(FinanceRepository);
 
   protected readonly isDemo = environment.financeMode === 'demo';
+  /** Read-only data (the demo) shows no edit controls at all. */
+  protected readonly writable = this.repository.writable;
   protected readonly failed = signal(false);
 
-  /** All finance data; undefined while loading or after an error. */
+  private readonly reloads = new BehaviorSubject<void>(undefined);
+
+  /** All finance data; undefined while loading or after an error. Kept while reloading. */
   protected readonly data = toSignal(
-    this.repository.load().pipe(
-      catchError(() => {
-        this.failed.set(true);
-        return EMPTY;
-      }),
+    this.reloads.pipe(
+      switchMap(() =>
+        this.repository.load().pipe(
+          catchError(() => {
+            this.failed.set(true);
+            return EMPTY;
+          }),
+        ),
+      ),
     ),
   );
+
+  /** A save is running; the forms disable their buttons meanwhile. */
+  protected readonly busy = signal(false);
+  protected readonly notice = signal<string | null>(null);
+  protected readonly actionError = signal<string | null>(null);
 
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -165,6 +184,33 @@ export class FinancePageComponent {
       };
     });
   });
+
+  protected saveBudget({ categoryId, amount }: BudgetSave): void {
+    this.run(this.repository.saveBudget(categoryId, amount), null);
+  }
+
+  protected deleteBudget(categoryId: number): void {
+    this.run(this.repository.deleteBudget(categoryId), null);
+  }
+
+  /** Sends a change, then loads all data again so every chart includes it. */
+  private run(request: Observable<unknown>, notice: string | null, done?: () => void): void {
+    this.busy.set(true);
+    this.actionError.set(null);
+    this.notice.set(null);
+    request.subscribe({
+      complete: () => {
+        this.busy.set(false);
+        this.notice.set(notice);
+        done?.();
+        this.reloads.next();
+      },
+      error: () => {
+        this.busy.set(false);
+        this.actionError.set('Saving failed. Please try again.');
+      },
+    });
+  }
 
   protected selectPeriod(value: string | null): void {
     // replaceUrl: switching periods should not fill the browser history.

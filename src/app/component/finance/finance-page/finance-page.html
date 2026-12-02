@@ -14,6 +14,15 @@
   </header>
 
   @if (data(); as data) {
+    @if (writable) {
+      @if (notice()) {
+        <p class="finance-notice muted" role="status">{{ notice() }}</p>
+      }
+      @if (actionError()) {
+        <p class="finance-notice status-error" role="alert">{{ actionError() }}</p>
+      }
+    }
+
     <div class="finance-toolbar">
       <span class="label" id="finance-period">Period</span>
       <div class="period-row period-years" role="group" aria-labelledby="finance-period">
@@ -102,6 +111,16 @@
         [accounts]="data.accounts"
         [transactions]="data.transactions"
         [period]="period()"
+      />
+      <app-finance-budgets
+        [budgets]="data.budgets"
+        [categories]="data.categories"
+        [transactions]="data.transactions"
+        [period]="period()"
+        [editable]="writable"
+        [busy]="busy()"
+        (save)="saveBudget($event)"
+        (remove)="deleteBudget($event)"
       />
     </div>
 
