@@ -9,9 +9,9 @@
       <h1 class="hero-title"><span class="initial">M</span>ezza<span class="mark">n</span>ine</h1>
       <p class="hero-sub">
         @if (auth.isLoggedIn()) {
-          Welcome back, {{ auth.username() }}. Everything is where you left it.
+          Welcome back, {{ auth.username() }}.
         } @else {
-          A small home for side projects, sensors and things worth cooking.
+          A small home for side projects.
         }
       </p>
     </div>
@@ -68,7 +68,7 @@
       }
       <h2 class="relic-title">PanOpSys</h2>
       <p class="relic-motto">Spiritus mundi</p>
-      <p class="relic-desc">Panopticon system. Live sensor data from home.</p>
+      <p class="relic-desc">Panopticon system - Live sensor data.</p>
       <span class="relic-cta">{{ theme.cta() }} <i class="bi bi-arrow-right"></i></span>
     </a>
 
@@ -93,7 +93,7 @@
       <span class="relic-tag" data-locked="false">Public</span>
       <h2 class="relic-title">Recipes</h2>
       <p class="relic-motto">Ars coquinaria</p>
-      <p class="relic-desc">Things to cook, tried and approved.</p>
+      <p class="relic-desc">Things to cook.</p>
       <span class="relic-cta">{{ theme.cta() }} <i class="bi bi-arrow-right"></i></span>
     </a>
   </div>
