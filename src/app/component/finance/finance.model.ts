@@ -5,6 +5,8 @@ export interface Account {
   id: number;
   name: string;
   owner: string;
+  /** Money on the account before its first transaction; the start of its balance history. */
+  openingBalance: Cents;
 }
 
 export interface Category {
@@ -27,3 +29,21 @@ export interface Transaction {
   /** Free text that describes the transaction in more detail; null when there is none. */
   notes: string | null;
 }
+
+/** A transaction before it is saved; the backend assigns the id. */
+export type TransactionDraft = Omit<Transaction, 'id'>;
+
+/** Monthly spending limit for a category, including its subcategories. */
+export interface Budget {
+  categoryId: number;
+  amount: Cents;
+}
+
+/** Imported transactions whose title contains `pattern` (any case) get `categoryId`. */
+export interface CategoryRule {
+  id: number;
+  pattern: string;
+  categoryId: number;
+}
+
+export type CategoryRuleDraft = Omit<CategoryRule, 'id'>;

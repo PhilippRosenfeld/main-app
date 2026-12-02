@@ -3,8 +3,8 @@ import { Account, Category, Transaction } from '../finance.model';
 import { FinanceTransactionsComponent, PAGE_SIZE } from './finance-transactions';
 
 const ACCOUNTS: Account[] = [
-  { id: 1, name: 'Checking', owner: 'Test' },
-  { id: 2, name: 'Savings', owner: 'Test' },
+  { id: 1, name: 'Checking', owner: 'Test', openingBalance: 0 },
+  { id: 2, name: 'Savings', owner: 'Test', openingBalance: 0 },
 ];
 
 const CATEGORIES: Category[] = [

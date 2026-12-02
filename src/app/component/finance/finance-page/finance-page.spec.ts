@@ -24,8 +24,8 @@ function tx(date: string, amount: number, source: number | null, target: number 
 
 const DATA: FinanceData = {
   accounts: [
-    { id: 1, name: 'Checking', owner: 'Test' },
-    { id: 2, name: 'Savings', owner: 'Test' },
+    { id: 1, name: 'Checking', owner: 'Test', openingBalance: 0 },
+    { id: 2, name: 'Savings', owner: 'Test', openingBalance: 0 },
   ],
   categories: [],
   transactions: [
@@ -35,6 +35,8 @@ const DATA: FinanceData = {
     tx('2026-02-01', 100000, null, 1),
     tx('2026-02-03', 40000, 1, null),
   ],
+  budgets: [],
+  rules: [],
 };
 
 async function render(load: () => Observable<FinanceData>, url = '/finance') {

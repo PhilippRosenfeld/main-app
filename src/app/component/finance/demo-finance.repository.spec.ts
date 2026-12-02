@@ -1,5 +1,6 @@
 import { firstValueFrom } from 'rxjs';
 import { DemoFinanceRepository, generateDemoData } from './demo-finance.repository';
+import { FinanceRepository } from './finance.repository';
 
 describe('generateDemoData', () => {
   const data = generateDemoData();
@@ -94,5 +95,25 @@ describe('DemoFinanceRepository', () => {
   it('loads the generated demo data', async () => {
     const repository = new DemoFinanceRepository();
     expect(await firstValueFrom(repository.load())).toEqual(generateDemoData());
+  });
+});
+
+describe('demo budgets', () => {
+  const data = generateDemoData();
+
+  it('only sets budgets for existing expense categories', () => {
+    const expenses = new Set(
+      data.categories.filter((category) => category.kind === 'expense').map(({ id }) => id),
+    );
+    expect(data.budgets.filter((budget) => !expenses.has(budget.categoryId))).toEqual([]);
+  });
+});
+
+describe('DemoFinanceRepository writes', () => {
+  it('is read-only and rejects every change', async () => {
+    const repository: FinanceRepository = new DemoFinanceRepository();
+
+    expect(repository.writable).toBe(false);
+    await expect(firstValueFrom(repository.deleteTransaction(1))).rejects.toThrow('read-only');
   });
 });

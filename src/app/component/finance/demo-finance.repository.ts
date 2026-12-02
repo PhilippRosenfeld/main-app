@@ -1,7 +1,7 @@
-import { Observable, of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { FinanceData, FinanceRepository } from './finance.repository';
 import { Injectable } from '@angular/core';
-import { Account, Transaction, Category } from './finance.model';
+import { Account, Budget, Transaction, Category } from './finance.model';
 
 function mulberry32(seed: number): () => number {
   return () => {
@@ -19,7 +19,7 @@ const GIRO = 1;
 const SAVINGS = 2;
 const CASH = 3;
 
-/** Occasional purchases: title, category, price range in cents and possible notes. */
+/** Occasional purchases: title, category, price range in cents, possible notes and tags. */
 const EXTRAS = [
   {
     title: 'Restaurant',
@@ -27,17 +27,40 @@ const EXTRAS = [
     min: 2500,
     max: 8000,
     notes: ['Birthday dinner', 'Lunch with colleagues'],
+    tags: ['eating out'],
   },
-  { title: 'Bookshop', categoryId: 62, min: 1200, max: 4500, notes: ['Gift for a friend'] },
+  {
+    title: 'Bookshop',
+    categoryId: 62,
+    min: 1200,
+    max: 4500,
+    notes: ['Gift for a friend'],
+    tags: ['gift'],
+  },
   {
     title: 'Electronics store',
     categoryId: 60,
     min: 3000,
     max: 25000,
     notes: ['New headphones, two-year warranty', 'Replacement phone charger'],
+    tags: ['warranty'],
   },
-  { title: 'Clothing store', categoryId: 32, min: 2000, max: 12000, notes: ['Winter jacket'] },
-  { title: 'Train ticket', categoryId: 42, min: 1500, max: 6000, notes: ['Weekend trip'] },
+  {
+    title: 'Clothing store',
+    categoryId: 32,
+    min: 2000,
+    max: 12000,
+    notes: ['Winter jacket'],
+    tags: [],
+  },
+  {
+    title: 'Train ticket',
+    categoryId: 42,
+    min: 1500,
+    max: 6000,
+    notes: ['Weekend trip'],
+    tags: ['travel'],
+  },
 ];
 
 /** Builds the date string by hand; toISOString() would shift dates via UTC. */
@@ -83,9 +106,17 @@ const PERIODIC: {
 ];
 
 const ACCOUNTS: Account[] = [
-  { id: 1, name: 'Checking account', owner: 'Demo' },
-  { id: 2, name: 'Savings account', owner: 'Demo' },
-  { id: 3, name: 'Cash', owner: 'Demo' },
+  { id: 1, name: 'Joint checking account', owner: 'Alex & Sam', openingBalance: 180000 },
+  { id: 2, name: 'Savings account', owner: 'Alex', openingBalance: 950000 },
+  { id: 3, name: 'Cash', owner: 'Sam', openingBalance: 30000 },
+];
+
+/** Monthly limits: groceries usually fit, leisure and clothing now and then do not. */
+const BUDGETS: Budget[] = [
+  { categoryId: 30, amount: 45000 },
+  { categoryId: 32, amount: 6000 },
+  { categoryId: 63, amount: 9000 },
+  { categoryId: 21, amount: 8500 },
 ];
 
 const CATEGORIES: Category[] = [
@@ -224,7 +255,7 @@ export function generateDemoData(): FinanceData {
       // Cash withdrawal: a transfer between own accounts
       add(month, randInt(1, 28), {
         title: 'ATM withdrawal',
-        amount: 10000,
+        amount: 30000,
         sourceAccountId: GIRO,
         targetAccountId: CASH,
         tags: [],
@@ -254,7 +285,7 @@ export function generateDemoData(): FinanceData {
           amount: randInt(extra.min, extra.max),
           sourceAccountId: pick([GIRO, CASH]),
           targetAccountId: null,
-          tags: [],
+          tags: extra.tags,
           recurring: false,
           categoryId: extra.categoryId,
           // Every other purchase gets a note, chosen without rand() so the amounts stay the same.
@@ -269,14 +300,30 @@ export function generateDemoData(): FinanceData {
   transactions.sort((a, b) => a.date.localeCompare(b.date));
   transactions.forEach((transaction, index) => (transaction.id = index + 1));
 
-  return { accounts: ACCOUNTS, categories: CATEGORIES, transactions };
+  return { accounts: ACCOUNTS, categories: CATEGORIES, transactions, budgets: BUDGETS, rules: [] };
 }
 
 @Injectable()
 export class DemoFinanceRepository extends FinanceRepository {
   private readonly data = generateDemoData();
 
+  /** The public demo cannot be changed; the page hides its edit controls. */
+  override readonly writable = false;
+
   override load(): Observable<FinanceData> {
     return of(this.data);
   }
+
+  override createTransaction = readOnly;
+  override updateTransaction = readOnly;
+  override deleteTransaction = readOnly;
+  override importTransactions = readOnly;
+  override saveBudget = readOnly;
+  override deleteBudget = readOnly;
+  override createRule = readOnly;
+  override deleteRule = readOnly;
+}
+
+function readOnly(): Observable<never> {
+  return throwError(() => new Error('The demo data is read-only.'));
 }
