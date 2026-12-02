@@ -1939,6 +1939,20 @@ app-footer {
   margin-bottom: 1rem;
 }
 
+.chart-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-ui);
+  font-variant: var(--ui-variant);
+  letter-spacing: var(--ui-tracking);
+}
+
+.chart-note {
+  margin-top: 0.6rem;
+  font-size: 0.9em;
+}
+
 .planned {
   display: flex;
   flex-direction: column;

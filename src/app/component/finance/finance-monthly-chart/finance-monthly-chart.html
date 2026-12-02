@@ -1,0 +1,22 @@
+<section class="panel">
+  <div class="chart-head">
+    <h2 class="panel-title"><i class="bi bi-bar-chart"></i> Income &amp; expenses</h2>
+    <div class="chart-controls muted">
+      <span class="chart-key"><span class="chip-dot" style="--dot: var(--gold)"></span>Income</span>
+      <span class="chart-key"
+        ><span class="chip-dot" style="--dot: var(--accent-ink)"></span>Expenses</span
+      >
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <canvas #canvas role="img" aria-label="Income and expenses per month"></canvas>
+  </div>
+  <p class="muted chart-note">
+    @if (selected()) {
+      Click the month again to show the whole period.
+    } @else {
+      Click a month to show only that month.
+    }
+  </p>
+</section>

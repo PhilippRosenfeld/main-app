@@ -1,5 +1,6 @@
 import { Component, computed, input, signal } from '@angular/core';
 import { EuroPipe } from '../euro.pipe';
+import { formatDate } from '../finance.format';
 import { Account, Category, Cents, Transaction } from '../finance.model';
 import { TransactionKind, classify } from '../finance.stats';
 
@@ -67,10 +68,7 @@ export class FinanceTransactionsComponent {
     this.categoryFilter.set(value === '' ? null : Number(value));
   }
 
-  protected formatDate(isoDate: string): string {
-    const [year, month, day] = isoDate.split('-');
-    return `${day}.${month}.${year}`;
-  }
+  protected readonly formatDate = formatDate;
 
   /** The selected category and all its descendants, or null when no filter is set. */
   private allowedCategories(): Set<number> | null {

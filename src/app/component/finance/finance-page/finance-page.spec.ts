@@ -21,8 +21,8 @@ function tx(date: string, amount: number, source: number | null, target: number 
 
 const DATA: FinanceData = {
   accounts: [
-    { id: 1, name: 'Giro', owner: 'Test' },
-    { id: 2, name: 'Spar', owner: 'Test' },
+    { id: 1, name: 'Checking', owner: 'Test' },
+    { id: 2, name: 'Savings', owner: 'Test' },
   ],
   categories: [],
   transactions: [
@@ -47,13 +47,20 @@ async function render(load: () => Observable<FinanceData>) {
 }
 
 describe('FinancePageComponent', () => {
+  // jsdom has no canvas; without a context the charts skip drawing instead of logging errors.
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  });
+
+  afterEach(() => vi.restoreAllMocks());
+
   it('shows totals for the whole period, without transfers', async () => {
     const { text } = await render(() => of(DATA));
 
-    expect(text('[data-testid="income"]')).toBe('€ 2.000,00');
-    expect(text('[data-testid="expense"]')).toBe('€ 900,00');
-    expect(text('[data-testid="balance"]')).toBe('€ 1.100,00');
-    expect(text('[data-testid="savings-rate"]')).toBe('55 %');
+    expect(text('[data-testid="income"]')).toBe('€2,000.00');
+    expect(text('[data-testid="expense"]')).toBe('€900.00');
+    expect(text('[data-testid="balance"]')).toBe('€1,100.00');
+    expect(text('[data-testid="savings-rate"]')).toBe('55%');
   });
 
   it('offers every month as a period', async () => {
@@ -73,8 +80,8 @@ describe('FinancePageComponent', () => {
     select.dispatchEvent(new Event('change'));
     await fixture.whenStable();
 
-    expect(text('[data-testid="income"]')).toBe('€ 1.000,00');
-    expect(text('[data-testid="expense"]')).toBe('€ 400,00');
+    expect(text('[data-testid="income"]')).toBe('€1,000.00');
+    expect(text('[data-testid="expense"]')).toBe('€400.00');
   });
 
   it('marks the public build as demo data', async () => {

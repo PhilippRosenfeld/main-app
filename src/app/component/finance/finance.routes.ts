@@ -10,7 +10,7 @@ export const FINANCE_ROUTES: Routes = [
   {
     path: '',
     component: FinancePageComponent,
-    title: 'Finanzen · Mezzanine',
+    title: 'Finance · Mezzanine',
     providers: [
       {
         provide: FinanceRepository,

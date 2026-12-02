@@ -3,21 +3,33 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { EMPTY, catchError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { EuroPipe } from '../euro.pipe';
+import { FinanceCategoryChartComponent } from '../finance-category-chart/finance-category-chart';
+import { FinanceMonthlyChartComponent } from '../finance-monthly-chart/finance-monthly-chart';
+import { FinanceTransactionsComponent } from '../finance-transactions/finance-transactions';
+import { formatMonth, formatPercent } from '../finance.format';
 import { FinanceRepository } from '../finance.repository';
 import { monthlyTotals, savingsRate } from '../finance.stats';
-import { FinanceTransactionsComponent } from '../finance-transactions/finance-transactions';
-
-const MONTH_LABEL = new Intl.DateTimeFormat('de-AT', { month: 'long', year: 'numeric' });
-const PERCENT = new Intl.NumberFormat('de-AT', { style: 'percent', maximumFractionDigits: 1 });
 
 @Component({
   selector: 'app-finance-page',
-  imports: [EuroPipe, FinanceTransactionsComponent],
+  imports: [
+    EuroPipe,
+    FinanceCategoryChartComponent,
+    FinanceMonthlyChartComponent,
+    FinanceTransactionsComponent,
+  ],
   templateUrl: './finance-page.html',
   styles: `
     .finance-toolbar {
       margin-bottom: 1.25rem;
       max-width: 260px;
+    }
+
+    .finance-charts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+      gap: 1.25rem;
+      margin-top: 2.5rem;
     }
   `,
 })
@@ -40,11 +52,11 @@ export class FinancePageComponent {
   /** Selected month as 'YYYY-MM', or null for the whole period. */
   protected readonly period = signal<string | null>(null);
 
+  /** Totals of every month, independent of the selected period. */
+  protected readonly allMonths = computed(() => monthlyTotals(this.data()?.transactions ?? []));
+
   protected readonly periodOptions = computed(() =>
-    monthlyTotals(this.data()?.transactions ?? []).map(({ month }) => ({
-      value: month,
-      label: monthLabel(month),
-    })),
+    this.allMonths().map(({ month }) => ({ value: month, label: formatMonth(month) })),
   );
 
   protected readonly transactions = computed(() => {
@@ -63,17 +75,11 @@ export class FinancePageComponent {
       income,
       expense,
       balance: income - expense,
-      savingsRate: rate === null ? '–' : PERCENT.format(rate),
+      savingsRate: rate === null ? '–' : formatPercent(rate),
     };
   });
 
-  protected selectPeriod(value: string): void {
+  protected selectPeriod(value: string | null): void {
     this.period.set(value || null);
   }
-}
-
-/** '2026-03' -> 'März 2026'. Built from local date parts, so no time zone shift. */
-function monthLabel(month: string): string {
-  const [year, monthIndex] = month.split('-').map(Number);
-  return MONTH_LABEL.format(new Date(year, monthIndex - 1, 1));
 }

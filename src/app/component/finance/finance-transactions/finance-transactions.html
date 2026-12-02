@@ -1,16 +1,16 @@
 <section class="tx">
-  <h2 class="section-title">Buchungen</h2>
+  <h2 class="section-title">Transactions</h2>
 
   <div class="tx-filters">
     <div class="field">
-      <label class="label" for="tx-category">Kategorie</label>
+      <label class="label" for="tx-category">Category</label>
       <select
         #categorySelect
         id="tx-category"
         class="select"
         (change)="selectCategory(categorySelect.value)"
       >
-        <option value="" [selected]="categoryFilter() === null">Alle Kategorien</option>
+        <option value="" [selected]="categoryFilter() === null">All categories</option>
         @for (option of categoryOptions(); track option.id) {
           <option [value]="option.id" [selected]="option.id === categoryFilter()">
             {{ option.label }}
@@ -19,13 +19,13 @@
       </select>
     </div>
     <div class="field tx-search">
-      <label class="label" for="tx-search">Suche</label>
+      <label class="label" for="tx-search">Search</label>
       <input
         #searchInput
         id="tx-search"
         class="select"
         type="search"
-        placeholder="Titel …"
+        placeholder="Title …"
         [value]="query()"
         (input)="query.set(searchInput.value)"
       />
@@ -36,11 +36,11 @@
     <table class="tx-table">
       <thead>
         <tr>
-          <th>Datum</th>
-          <th>Titel</th>
-          <th class="tx-optional">Kategorie</th>
-          <th class="tx-optional">Konto</th>
-          <th class="tx-amount">Betrag</th>
+          <th>Date</th>
+          <th>Title</th>
+          <th class="tx-optional">Category</th>
+          <th class="tx-optional">Account</th>
+          <th class="tx-amount">Amount</th>
         </tr>
       </thead>
       <tbody>
@@ -57,8 +57,10 @@
         }
       </tbody>
     </table>
-    <p class="muted tx-count">{{ rows().length }} Buchungen</p>
+    <p class="muted tx-count">
+      {{ rows().length }} {{ rows().length === 1 ? 'transaction' : 'transactions' }}
+    </p>
   } @else {
-    <p class="muted tx-empty">Keine Buchungen gefunden.</p>
+    <p class="muted tx-empty">No transactions found.</p>
   }
 </section>

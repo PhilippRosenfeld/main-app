@@ -1,6 +1,7 @@
 import { Category, Transaction } from './finance.model';
 import {
   accountBalances,
+  categorySlices,
   classify,
   monthlyTotals,
   savingsRate,
@@ -193,5 +194,59 @@ describe('savingsRate', () => {
 
   it('returns null without income', () => {
     expect(savingsRate(0, 100)).toBeNull();
+  });
+});
+
+describe('categorySlices', () => {
+  const categories: Category[] = [
+    ...CATEGORIES,
+    { id: 3, parentId: null, name: 'Leisure', kind: 'expense' },
+    { id: 30, parentId: 3, name: 'Books', kind: 'expense' },
+  ];
+
+  it('lists top-level expense categories with spending, largest first', () => {
+    const totals = totalsByCategory(
+      [...FIXTURE, tx('2026-01-09', 1500, GIRO, null, 30)],
+      categories,
+    );
+
+    const slices = categorySlices(totals, categories, null);
+
+    expect(slices.map((slice) => [slice.name, slice.total])).toEqual([
+      ['Leisure', 1500],
+      ['Housing', 900],
+    ]);
+  });
+
+  it('marks slices with subcategories as drillable', () => {
+    const totals = totalsByCategory(FIXTURE, categories);
+
+    expect(categorySlices(totals, categories, null)).toEqual([
+      { key: '2', drillId: 2, name: 'Housing', total: 900 },
+    ]);
+    expect(categorySlices(totals, categories, 2).map((slice) => slice.drillId)).toEqual([
+      null,
+      null,
+    ]);
+  });
+
+  it('lists the children of a parent category', () => {
+    const totals = totalsByCategory(FIXTURE, categories);
+
+    const slices = categorySlices(totals, categories, 2);
+
+    expect(slices.map((slice) => [slice.name, slice.total])).toEqual([
+      ['Rent', 800],
+      ['Electricity', 100],
+    ]);
+  });
+
+  it('adds amounts booked on the parent itself as "Other"', () => {
+    const transactions = [...FIXTURE, tx('2026-01-09', 60, GIRO, null, 2)];
+    const totals = totalsByCategory(transactions, categories);
+
+    const slices = categorySlices(totals, categories, 2);
+
+    expect(slices.at(-1)).toEqual({ key: 'other-2', drillId: null, name: 'Other', total: 60 });
   });
 });

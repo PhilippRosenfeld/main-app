@@ -113,3 +113,46 @@ export function totalsByCategory(
 export function savingsRate(income: Cents, expense: Cents): number | null {
   return income > 0 ? (income - expense) / income : null;
 }
+
+export interface CategorySlice {
+  /** Unique within one list of slices; the "Other" slice uses the parent's id with a prefix. */
+  key: string;
+  /** Category to drill into, or null when the slice has no subcategories with spending. */
+  drillId: number | null;
+  name: string;
+  total: Cents;
+}
+
+/**
+ * Expense slices for one level of the category tree: the children of `parentId`
+ * (top-level categories for null), largest first. Amounts booked directly on the
+ * parent itself appear as an extra "Other" slice.
+ */
+export function categorySlices(
+  totals: Map<number, Cents>,
+  categories: Category[],
+  parentId: number | null,
+): CategorySlice[] {
+  const hasSpending = (id: number) => (totals.get(id) ?? 0) > 0;
+  const slices: CategorySlice[] = categories
+    .filter((category) => category.parentId === parentId && category.kind === 'expense')
+    .filter((category) => hasSpending(category.id))
+    .map((category) => ({
+      key: String(category.id),
+      drillId: categories.some((child) => child.parentId === category.id && hasSpending(child.id))
+        ? category.id
+        : null,
+      name: category.name,
+      total: totals.get(category.id)!,
+    }));
+
+  if (parentId !== null) {
+    const children = slices.reduce((sum, slice) => sum + slice.total, 0);
+    const direct = (totals.get(parentId) ?? 0) - children;
+    if (direct > 0) {
+      slices.push({ key: `other-${parentId}`, drillId: null, name: 'Other', total: direct });
+    }
+  }
+
+  return slices.sort((a, b) => b.total - a.total);
+}
