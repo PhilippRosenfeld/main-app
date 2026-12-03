@@ -16,6 +16,9 @@
         (change)="selectCategory(categorySelect.value)"
       >
         <option value="" [selected]="categoryFilter() === null">All categories</option>
+        <option [value]="uncategorized" [selected]="categoryFilter() === uncategorized">
+          Uncategorized
+        </option>
         @for (option of categoryOptions(); track option.id) {
           <option [value]="option.id" [selected]="option.id === categoryFilter()">
             {{ option.label }}

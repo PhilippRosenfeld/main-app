@@ -95,7 +95,7 @@ describe('FinanceTransactionsComponent', () => {
     const labels = [...element.querySelectorAll('#tx-category option')].map((option) =>
       option.textContent!.trim(),
     );
-    expect(labels).toEqual(['All categories', 'Housing', '— Rent', 'Consumption']);
+    expect(labels).toEqual(['All categories', 'Uncategorized', 'Housing', '— Rent', 'Consumption']);
   });
 
   it('includes child categories when filtering by a parent', async () => {
@@ -104,6 +104,14 @@ describe('FinanceTransactionsComponent', () => {
     await change('#tx-category', '2', 'change');
 
     expect(rows().map((row) => row[1])).toEqual(['Rent']);
+  });
+
+  it('filters income and expenses without a category, but not transfers', async () => {
+    const { rows, change } = await render();
+
+    await change('#tx-category', 'none', 'change');
+
+    expect(rows().map((row) => row[1])).toEqual(['Salary']);
   });
 
   it('searches titles case-insensitively', async () => {

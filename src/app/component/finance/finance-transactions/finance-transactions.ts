@@ -23,6 +23,9 @@ interface Row {
 
 const SIGN: Record<TransactionKind, string> = { income: '+', expense: '−', transfer: '⇄ ' };
 
+/** Value of the category filter for income and expenses without a category. */
+const UNCATEGORIZED = 'none';
+
 /** Rows shown at first and added by every "Show more". */
 export const PAGE_SIZE = 50;
 
@@ -40,8 +43,11 @@ export class FinanceTransactionsComponent {
   readonly editable = input(false);
   readonly edit = output<Transaction>();
 
-  /** Selected category id; null shows all. A parent category also matches its children. */
-  protected readonly categoryFilter = signal<number | null>(null);
+  /**
+   * Selected category id; null shows all, 'none' the income and expenses without a category.
+   * A parent category also matches its children.
+   */
+  protected readonly categoryFilter = signal<number | typeof UNCATEGORIZED | null>(null);
   protected readonly query = signal('');
   protected readonly tagFilter = signal<string | null>(null);
   protected readonly ownerFilter = signal<string | null>(null);
@@ -66,9 +72,10 @@ export class FinanceTransactionsComponent {
   );
 
   protected readonly categoryOptions = computed(() => categoryOptions(this.categories()));
+  protected readonly uncategorized = UNCATEGORIZED;
 
   protected readonly rows = computed<Row[]>(() => {
-    const allowed = this.allowedCategories();
+    const inCategory = this.categoryMatcher();
     const query = this.query().trim().toLowerCase();
     const tag = this.tagFilter();
     const owner = this.ownerFilter();
@@ -76,7 +83,7 @@ export class FinanceTransactionsComponent {
       id === null ? null : (this.accountsById().get(id)?.owner ?? null);
 
     return this.transactions()
-      .filter((t) => allowed === null || (t.categoryId !== null && allowed.has(t.categoryId)))
+      .filter((t) => inCategory === null || inCategory(t))
       .filter((t) => tag === null || t.tags.includes(tag))
       .filter(
         (t) =>
@@ -126,7 +133,7 @@ export class FinanceTransactionsComponent {
   }
 
   protected selectCategory(value: string): void {
-    this.categoryFilter.set(value === '' ? null : Number(value));
+    this.categoryFilter.set(value === '' ? null : value === UNCATEGORIZED ? value : Number(value));
   }
 
   protected selectTag(value: string): void {
@@ -163,11 +170,18 @@ export class FinanceTransactionsComponent {
 
   protected readonly formatDate = formatDate;
 
-  /** The selected category and all its descendants, or null when no filter is set. */
-  private allowedCategories(): Set<number> | null {
+  /**
+   * Whether a transaction matches the category filter: the selected category or one of its
+   * descendants. Null when no filter is set. Transfers never have a category, so
+   * "Uncategorized" leaves them out.
+   */
+  private categoryMatcher(): ((transaction: Transaction) => boolean) | null {
     const selected = this.categoryFilter();
     if (selected === null) {
       return null;
+    }
+    if (selected === UNCATEGORIZED) {
+      return (t) => t.categoryId === null && classify(t) !== 'transfer';
     }
     const allowed = new Set([selected]);
     // Categories may be listed in any order, so repeat until no new child is found.
@@ -185,7 +199,7 @@ export class FinanceTransactionsComponent {
         }
       }
     }
-    return allowed;
+    return (t) => t.categoryId !== null && allowed.has(t.categoryId);
   }
 
   private toRow(transaction: Transaction): Row {
