@@ -152,7 +152,7 @@
       <app-finance-budgets
         [budgets]="data.budgets"
         [categories]="data.categories"
-        [transactions]="data.transactions"
+        [transactions]="flows()"
         [period]="period()"
         [editable]="writable"
         [busy]="busy()"
@@ -164,15 +164,15 @@
     <div class="finance-wide">
       <app-finance-sankey [transactions]="transactions()" [categories]="data.categories" />
       <app-finance-calendar
-        [transactions]="data.transactions"
+        [transactions]="flows()"
         [selected]="period()"
         (selectedChange)="selectPeriod($event)"
       />
-      <app-finance-recurring [transactions]="data.transactions" [categories]="data.categories" />
+      <app-finance-recurring [transactions]="flows()" [categories]="data.categories" />
     </div>
 
     <app-finance-transactions
-      [transactions]="transactions()"
+      [transactions]="listed()"
       [categories]="data.categories"
       [accounts]="data.accounts"
       [editable]="writable"
