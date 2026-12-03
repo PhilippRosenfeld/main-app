@@ -39,11 +39,15 @@ export interface Budget {
   amount: Cents;
 }
 
-/** Imported transactions whose title contains `pattern` (any case) get `categoryId`. */
+/**
+ * Transactions whose title contains the pattern get the category, or, for a transfer rule,
+ * become a transfer between the imported account and `accountId`. Exactly one is set.
+ */
 export interface CategoryRule {
   id: number;
   pattern: string;
-  categoryId: number;
+  categoryId: number | null;
+  accountId: number | null;
 }
 
 export type CategoryRuleDraft = Omit<CategoryRule, 'id'>;

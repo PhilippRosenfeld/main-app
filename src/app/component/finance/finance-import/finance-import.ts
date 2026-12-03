@@ -7,8 +7,8 @@ import {
   BANK_PRESETS,
   ColumnMapping,
   MANUAL_MAPPING,
-  categorize,
   isDuplicate,
+  matchRule,
   presetMapping,
   readRows,
   toDraft,
@@ -24,6 +24,23 @@ import {
 
 export const MANUAL = 'manual';
 
+/** A category, or a transfer to or from another own account; at most one is set. */
+interface Assignment {
+  categoryId: number | null;
+  accountId: number | null;
+}
+
+/** Select values: a category id, or "a:" and an account id for a transfer. */
+const TRANSFER_PREFIX = 'a:';
+
+function parseChoice(value: string): Assignment {
+  if (value === '') return { categoryId: null, accountId: null };
+  if (value.startsWith(TRANSFER_PREFIX)) {
+    return { categoryId: null, accountId: Number(value.slice(TRANSFER_PREFIX.length)) };
+  }
+  return { categoryId: Number(value), accountId: null };
+}
+
 interface PreviewRow {
   line: number;
   date: string | null;
@@ -31,6 +48,8 @@ interface PreviewRow {
   /** Signed amount in cents, null when unreadable. */
   amount: number | null;
   categoryId: number | null;
+  /** The other account when the row is a transfer. */
+  transferAccountId: number | null;
   /** Why the row is left out by default: a problem or a likely duplicate. */
   status: string | null;
   canImport: boolean;
@@ -64,6 +83,7 @@ export class FinanceImportComponent {
 
   protected readonly presets = BANK_PRESETS;
   protected readonly MANUAL = MANUAL;
+  protected readonly TRANSFER_PREFIX = TRANSFER_PREFIX;
   protected readonly formatDate = formatDate;
   protected readonly dateFormats: { value: DateFormat; label: string }[] = [
     { value: 'DMY', label: '31.01.2026' },
@@ -83,11 +103,16 @@ export class FinanceImportComponent {
     return preset ? presetMapping(preset, this.cells()[0] ?? []) : { ...MANUAL_MAPPING };
   });
 
-  /** Category chosen by hand per line; wins over the rules. */
+  /** Category or transfer chosen by hand per line; wins over the rules. */
   private readonly categoryChoices = linkedSignal({
     source: this.cells,
-    computation: () => new Map<number, number | null>(),
+    computation: () => new Map<number, Assignment>(),
   });
+
+  /** Accounts a row can be a transfer to or from: all but the one imported into. */
+  protected readonly transferAccounts = computed(() =>
+    this.accounts().filter((account) => account.id !== this.accountId()),
+  );
   /** Lines switched on or off by hand; otherwise importable rows without duplicates are on. */
   private readonly inclusionChoices = linkedSignal({
     source: this.cells,
@@ -120,15 +145,25 @@ export class FinanceImportComponent {
 
     const kinds = new Map(this.categories().map((category) => [category.id, category.kind]));
     // A rule for an expense category does not apply to money coming in, and vice versa.
-    const fitting = (id: number | null, amount: number | null) =>
-      id !== null && kinds.get(id) === ((amount ?? 0) < 0 ? 'expense' : 'income') ? id : null;
+    // Transfer rules apply both ways, but not to the account the file is imported into.
+    const fits =
+      (amount: number | null) =>
+      ({ categoryId, accountId: other }: CategoryRule) =>
+        other !== null
+          ? other !== accountId
+          : categoryId !== null &&
+            kinds.get(categoryId) === ((amount ?? 0) < 0 ? 'expense' : 'income');
 
     return readRows(this.cells(), this.mapping()).map((row) => {
-      const categoryId = categoryChoices.has(row.line)
-        ? categoryChoices.get(row.line)!
-        : fitting(categorize(row.title, rules), row.amount);
+      const rule = matchRule(row.title, rules, fits(row.amount));
+      const { categoryId, accountId: transferAccountId } = categoryChoices.get(row.line) ?? {
+        categoryId: rule?.categoryId ?? null,
+        accountId: rule?.accountId ?? null,
+      };
       const draft =
-        row.problem === null && accountId !== null ? toDraft(row, accountId, categoryId) : null;
+        row.problem === null && accountId !== null
+          ? toDraft(row, accountId, categoryId, transferAccountId)
+          : null;
       // Only saved transactions count: a file may hold two equal payments on one day.
       const duplicate = draft !== null && isDuplicate(draft, existing);
       const status = row.problem ?? (duplicate ? 'Already imported?' : null);
@@ -139,6 +174,7 @@ export class FinanceImportComponent {
         title: row.title,
         amount: row.amount,
         categoryId,
+        transferAccountId,
         status,
         canImport,
         included: canImport && (inclusionChoices.get(row.line) ?? !duplicate),
@@ -178,9 +214,7 @@ export class FinanceImportComponent {
   }
 
   protected setCategory(line: number, value: string): void {
-    this.categoryChoices.update((choices) =>
-      new Map(choices).set(line, value === '' ? null : Number(value)),
-    );
+    this.categoryChoices.update((choices) => new Map(choices).set(line, parseChoice(value)));
   }
 
   protected rowOptions(amount: number | null) {
@@ -203,14 +237,19 @@ export class FinanceImportComponent {
     return value as DateFormat;
   }
 
-  protected categoryName(id: number): string {
-    return this.categories().find((category) => category.id === id)?.name ?? `#${id}`;
+  /** What a rule does: its category, or "⇄" and the account it transfers to or from. */
+  protected ruleTarget({ categoryId, accountId }: CategoryRule): string {
+    if (accountId !== null) {
+      const account = this.accounts().find(({ id }) => id === accountId);
+      return `⇄ ${account?.name ?? `#${accountId}`}`;
+    }
+    return this.categories().find(({ id }) => id === categoryId)?.name ?? `#${categoryId}`;
   }
 
-  protected submitRule(event: Event, pattern: HTMLInputElement, category: HTMLSelectElement): void {
+  protected submitRule(event: Event, pattern: HTMLInputElement, target: HTMLSelectElement): void {
     event.preventDefault();
-    if (pattern.value.trim() === '' || category.value === '') return;
-    this.addRule.emit({ pattern: pattern.value.trim(), categoryId: Number(category.value) });
+    if (pattern.value.trim() === '' || target.value === '') return;
+    this.addRule.emit({ pattern: pattern.value.trim(), ...parseChoice(target.value) });
     pattern.value = '';
   }
 

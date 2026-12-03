@@ -69,7 +69,7 @@ describe('HttpFinanceRepository', () => {
       ['POST', `${API_BASE}/finance/transactions/import`, [draft]],
       ['PUT', `${API_BASE}/finance/budgets/30`, { categoryId: 30, amount: 45000 }],
       ['DELETE', `${API_BASE}/finance/budgets/30`, null],
-      ['POST', `${API_BASE}/finance/rules`, { pattern: 'BILLA', categoryId: 30 }],
+      ['POST', `${API_BASE}/finance/rules`, { pattern: 'BILLA', categoryId: 30, accountId: null }],
       ['DELETE', `${API_BASE}/finance/rules/3`, null],
     ];
 
@@ -79,7 +79,7 @@ describe('HttpFinanceRepository', () => {
     repository.importTransactions([draft]).subscribe();
     repository.saveBudget(30, 45000).subscribe();
     repository.deleteBudget(30).subscribe();
-    repository.createRule({ pattern: 'BILLA', categoryId: 30 }).subscribe();
+    repository.createRule({ pattern: 'BILLA', categoryId: 30, accountId: null }).subscribe();
     repository.deleteRule(3).subscribe();
 
     for (const [method, url, body] of calls) {

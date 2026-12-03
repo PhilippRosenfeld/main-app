@@ -18,7 +18,9 @@ async function render(transaction: ReturnType<typeof tx> | null = null) {
   fixture.componentRef.setInput('transaction', transaction);
   fixture.componentRef.setInput('accounts', ACCOUNTS);
   fixture.componentRef.setInput('categories', CATEGORIES);
-  fixture.componentRef.setInput('rules', [{ id: 1, pattern: 'billa', categoryId: 30 }]);
+  fixture.componentRef.setInput('rules', [
+    { id: 1, pattern: 'billa', categoryId: 30, accountId: null },
+  ]);
   await fixture.whenStable();
   const element = fixture.nativeElement as HTMLElement;
 

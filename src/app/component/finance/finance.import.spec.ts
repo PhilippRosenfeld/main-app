@@ -1,12 +1,13 @@
 import {
   BANK_PRESETS,
   ColumnMapping,
-  categorize,
   isDuplicate,
+  matchRule,
   presetMapping,
   readRows,
   toDraft,
 } from './finance.import';
+import { CategoryRule } from './finance.model';
 import { tx } from './finance.testing';
 
 const preset = (id: string) => BANK_PRESETS.find((candidate) => candidate.id === id)!;
@@ -153,16 +154,27 @@ describe('readRows', () => {
   });
 });
 
-describe('categorize', () => {
-  const rules = [
-    { id: 1, pattern: 'billa', categoryId: 30 },
-    { id: 2, pattern: 'BILLA Plus', categoryId: 31 },
+describe('matchRule', () => {
+  const rules: CategoryRule[] = [
+    { id: 1, pattern: 'billa', categoryId: 30, accountId: null },
+    { id: 2, pattern: 'BILLA Plus', categoryId: 31, accountId: null },
+    { id: 3, pattern: 'Alex Doe', categoryId: 11, accountId: null },
+    { id: 4, pattern: 'zG/', categoryId: 90, accountId: null },
   ];
+  const categoryOf = (title: string, fits?: (rule: CategoryRule) => boolean) =>
+    matchRule(title, rules, fits)?.categoryId ?? null;
 
   it('matches regardless of case and prefers the longer pattern', () => {
-    expect(categorize('Bezahlung BILLA DANKT', rules)).toBe(30);
-    expect(categorize('billa plus 1100 Wien', rules)).toBe(31);
-    expect(categorize('SPAR', rules)).toBeNull();
+    expect(categoryOf('Bezahlung BILLA DANKT')).toBe(30);
+    expect(categoryOf('billa plus 1100 Wien')).toBe(31);
+    expect(categoryOf('SPAR')).toBeNull();
+  });
+
+  it('skips rules that do not fit, so a shorter one can match', () => {
+    const expenses = ({ categoryId }: CategoryRule) => categoryId !== 11;
+
+    expect(categoryOf('Gutschrift a/Alex Doe')).toBe(11);
+    expect(categoryOf('Überweisung zG/ Alex Doe', expenses)).toBe(90);
   });
 });
 
@@ -179,6 +191,20 @@ describe('toDraft', () => {
     expect(toDraft({ ...row, amount: 5000 }, 1, null)).toMatchObject({
       amount: 5000,
       sourceAccountId: null,
+      targetAccountId: 1,
+    });
+  });
+
+  it('makes a transfer without category when another account is given', () => {
+    const row = { line: 2, date: '2026-02-03', title: 'Wertpapier', notes: null, problem: null };
+
+    expect(toDraft({ ...row, amount: -50000 }, 1, 30, 2)).toMatchObject({
+      sourceAccountId: 1,
+      targetAccountId: 2,
+      categoryId: null,
+    });
+    expect(toDraft({ ...row, amount: 20000 }, 1, null, 2)).toMatchObject({
+      sourceAccountId: 2,
       targetAccountId: 1,
     });
   });

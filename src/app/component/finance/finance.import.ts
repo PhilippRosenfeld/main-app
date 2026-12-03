@@ -175,37 +175,46 @@ export function readRows(rows: string[][], mapping: ColumnMapping): ImportRow[] 
 }
 
 /**
- * The category of the first rule whose pattern occurs in the title, ignoring case.
- * Longer patterns are tried first, so "BILLA Plus" wins over "BILLA".
+ * The rule whose pattern occurs in the title, ignoring case. Longer patterns are tried
+ * first, so "BILLA Plus" wins over "BILLA". Rules that `fits` rejects are skipped, so the
+ * same name can have an income rule and an expense rule.
  */
-export function categorize(title: string, rules: CategoryRule[]): number | null {
+export function matchRule(
+  title: string,
+  rules: CategoryRule[],
+  fits: (rule: CategoryRule) => boolean = () => true,
+): CategoryRule | null {
   const lower = title.toLowerCase();
-  const rule = [...rules]
-    .filter((candidate) => candidate.pattern.trim() !== '')
-    .sort((a, b) => b.pattern.length - a.pattern.length)
-    .find((candidate) => lower.includes(candidate.pattern.trim().toLowerCase()));
-  return rule?.categoryId ?? null;
+  return (
+    [...rules]
+      .filter((candidate) => candidate.pattern.trim() !== '' && fits(candidate))
+      .sort((a, b) => b.pattern.trim().length - a.pattern.trim().length)
+      .find((candidate) => lower.includes(candidate.pattern.trim().toLowerCase())) ?? null
+  );
 }
 
 /**
  * A transaction on `accountId`: negative amounts leave the account (expense), positive
- * ones arrive (income). Transfers between own accounts can be fixed afterwards in the form.
+ * ones arrive (income). With `transferAccountId` it is a transfer to or from that account
+ * instead, without a category.
  */
 export function toDraft(
   row: ImportRow,
   accountId: number,
   categoryId: number | null,
+  transferAccountId: number | null = null,
 ): TransactionDraft {
   const outgoing = row.amount! < 0;
+  const other = transferAccountId;
   return {
     title: row.title,
     amount: Math.abs(row.amount!),
-    sourceAccountId: outgoing ? accountId : null,
-    targetAccountId: outgoing ? null : accountId,
+    sourceAccountId: outgoing ? accountId : other,
+    targetAccountId: outgoing ? other : accountId,
     tags: [],
     date: row.date!,
     recurring: false,
-    categoryId,
+    categoryId: other === null ? categoryId : null,
     notes: row.notes,
   };
 }
