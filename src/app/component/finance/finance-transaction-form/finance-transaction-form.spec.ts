@@ -11,6 +11,7 @@ const ACCOUNTS: Account[] = [
 const CATEGORIES: Category[] = [
   { id: 10, parentId: null, name: 'Salary', kind: 'income' },
   { id: 30, parentId: null, name: 'Groceries', kind: 'expense' },
+  { id: 90, parentId: null, name: 'Price changes', kind: 'valuation' },
 ];
 
 async function render(transaction: ReturnType<typeof tx> | null = null) {
@@ -60,16 +61,16 @@ describe('FinanceTransactionFormComponent', () => {
     expect(saved[0].draft).toMatchObject({ title: 'BILLA Wien', amount: 2340, categoryId: 30 });
   });
 
-  it('offers only categories of the chosen kind', async () => {
+  it('offers only categories of the chosen kind, and price changes for both', async () => {
     const { element, click } = await render();
     const options = () =>
       [...element.querySelectorAll('#txf-category option')].map((o) => o.textContent!.trim());
 
-    expect(options()).toEqual(['No category', 'Groceries']);
+    expect(options()).toEqual(['No category', 'Groceries', 'Price changes']);
 
     await click('Income');
 
-    expect(options()).toEqual(['No category', 'Salary']);
+    expect(options()).toEqual(['No category', 'Salary', 'Price changes']);
   });
 
   it('saves a transfer between two accounts', async () => {

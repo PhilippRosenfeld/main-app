@@ -13,7 +13,11 @@ export interface Category {
   parentId: number | null;
   id: number;
   name: string;
-  kind: 'income' | 'expense';
+  /**
+   * 'valuation' is for price changes of securities: money in for a gain, out for a loss.
+   * They change the balance and the net worth, but count neither as income nor as expense.
+   */
+  kind: 'income' | 'expense' | 'valuation';
 }
 
 export interface Transaction {

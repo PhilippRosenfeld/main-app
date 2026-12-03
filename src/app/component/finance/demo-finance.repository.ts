@@ -308,6 +308,7 @@ const CATEGORIES: Category[] = [
   { parentId: 7, id: 72, name: 'Bank fees', kind: 'expense' },
   { parentId: null, id: 8, name: 'Education', kind: 'expense' },
   { parentId: null, id: 9, name: 'Private transfers', kind: 'expense' },
+  { parentId: null, id: 90, name: 'Price changes', kind: 'valuation' },
 ];
 
 export function generateDemoData(): FinanceData {

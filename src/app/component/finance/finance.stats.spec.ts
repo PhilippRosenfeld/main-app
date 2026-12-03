@@ -7,6 +7,7 @@ import {
   monthlyTotals,
   savingsRate,
   totalsByCategory,
+  withoutValuations,
 } from './finance.stats';
 import { CATEGORIES, FIXTURE, GIRO, SAVINGS, tx } from './finance.testing';
 
@@ -25,6 +26,24 @@ describe('classify', () => {
 
   it('rejects a transaction without any account', () => {
     expect(() => classify(tx('2026-01-01', 100, null, null))).toThrow();
+  });
+});
+
+describe('withoutValuations', () => {
+  it('leaves out price changes, but keeps everything else', () => {
+    const categories: Category[] = [
+      { id: 30, parentId: null, name: 'Groceries', kind: 'expense' },
+      { id: 90, parentId: null, name: 'Price changes', kind: 'valuation' },
+    ];
+    const groceries = tx('2026-03-01', 2340, GIRO, null, 30);
+    const transfer = tx('2026-03-02', 50000, GIRO, SAVINGS);
+    const loss = tx('2026-03-31', 18517, SAVINGS, null, 90);
+    const gain = tx('2026-06-30', 7500, null, SAVINGS, 90);
+
+    expect(withoutValuations([groceries, transfer, loss, gain], categories)).toEqual([
+      groceries,
+      transfer,
+    ]);
   });
 });
 

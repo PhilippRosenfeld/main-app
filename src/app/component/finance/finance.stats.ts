@@ -14,6 +14,23 @@ export function classify(transaction: Transaction): TransactionKind {
   }
 }
 
+/**
+ * The transactions without price changes of securities (categories of kind 'valuation'):
+ * they belong into the balances, but not into income, expenses and the charts about them.
+ */
+export function withoutValuations(
+  transactions: Transaction[],
+  categories: Category[],
+): Transaction[] {
+  const valuations = new Set(
+    categories.filter((category) => category.kind === 'valuation').map(({ id }) => id),
+  );
+  if (valuations.size === 0) return transactions;
+  return transactions.filter(
+    (transaction) => transaction.categoryId === null || !valuations.has(transaction.categoryId),
+  );
+}
+
 export interface MonthTotal {
   month: string; // 2026-01
   income: Cents;

@@ -89,10 +89,16 @@ export class FinanceTransactionFormComponent {
     computation: () => false,
   });
 
-  /** Only categories that fit the kind; transfers have none. */
+  /**
+   * Only categories that fit the kind; transfers have none. Price changes fit both income
+   * (a gain) and expense (a loss).
+   */
   protected readonly categoryChoices = computed(() => {
     const kind = this.kind();
-    return categoryOptions(this.categories()).filter((option) => option.kind === kind);
+    if (kind === 'transfer') return [];
+    return categoryOptions(this.categories()).filter(
+      (option) => option.kind === kind || option.kind === 'valuation',
+    );
   });
 
   private readonly titleInput = viewChild.required<ElementRef<HTMLInputElement>>('titleInput');
@@ -104,7 +110,10 @@ export class FinanceTransactionFormComponent {
   protected setKind(kind: TransactionKind): void {
     this.kind.set(kind);
     const category = this.categories().find(({ id }) => id === this.categoryId());
-    if (kind === 'transfer' || (category && category.kind !== kind)) {
+    if (
+      kind === 'transfer' ||
+      (category && category.kind !== kind && category.kind !== 'valuation')
+    ) {
       this.categoryId.set(null);
     }
   }

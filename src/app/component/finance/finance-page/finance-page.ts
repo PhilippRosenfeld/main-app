@@ -21,7 +21,7 @@ import { MONTH_NAMES, formatCents, formatMonth, formatPercent } from '../finance
 import { CategoryRuleDraft, Transaction, TransactionDraft } from '../finance.model';
 import { change, comparisonPeriods, periodTotals } from '../finance.periods';
 import { FinanceRepository } from '../finance.repository';
-import { monthlyTotals, savingsRate } from '../finance.stats';
+import { monthlyTotals, savingsRate, withoutValuations } from '../finance.stats';
 
 @Component({
   selector: 'app-finance-page',
@@ -152,8 +152,17 @@ export class FinancePageComponent {
     { requireSync: true },
   );
 
+  /**
+   * Transactions for income, expenses and the charts about them: without price changes of
+   * securities, which only count in the balances.
+   */
+  protected readonly flows = computed(() => {
+    const data = this.data();
+    return data ? withoutValuations(data.transactions, data.categories) : [];
+  });
+
   /** Totals of every month, independent of the selected period. */
-  protected readonly allMonths = computed(() => monthlyTotals(this.data()?.transactions ?? []));
+  protected readonly allMonths = computed(() => monthlyTotals(this.flows()));
 
   protected readonly years = computed(() => [
     ...new Set(this.allMonths().map(({ month }) => month.slice(0, 4))),
@@ -172,11 +181,13 @@ export class FinancePageComponent {
     });
   });
 
-  protected readonly transactions = computed(() => {
-    const all = this.data()?.transactions ?? [];
-    const period = this.period();
-    return period ? all.filter((transaction) => transaction.date.startsWith(period)) : all;
-  });
+  /** The flows of the selected period. */
+  protected readonly transactions = computed(() => inPeriod(this.flows(), this.period()));
+
+  /** Every transaction of the selected period, price changes included, for the list. */
+  protected readonly listed = computed(() =>
+    inPeriod(this.data()?.transactions ?? [], this.period()),
+  );
 
   protected readonly months = computed(() => monthlyTotals(this.transactions()));
 
@@ -314,6 +325,13 @@ export function describeChange(
     ratio === null || amount === 0 ? '' : ` (${sign}${formatPercent(Math.abs(ratio))})`;
   const trend = amount === 0 ? 'same' : amount > 0 === (better === 'up') ? 'good' : 'bad';
   return { text: `${sign}${formatCents(Math.abs(amount))}${percent} vs ${label}`, trend };
+}
+
+/** The transactions of a year ('YYYY') or month ('YYYY-MM'); all for no period. */
+function inPeriod(transactions: Transaction[], period: string | null): Transaction[] {
+  return period
+    ? transactions.filter((transaction) => transaction.date.startsWith(period))
+    : transactions;
 }
 
 /** A year ('2026') or month ('2026-03') from the URL; anything else means the whole period. */
