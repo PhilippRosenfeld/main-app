@@ -24,6 +24,12 @@ import { Account, Transaction } from '../finance.model';
  */
 const ACCOUNT_SLICES = [2, 3, 5, 6, 7, 9];
 
+/**
+ * Straight lines from month to month: a curve would overshoot between two points and show
+ * balances that were never reached.
+ */
+export const LINE_STYLE = { pointRadius: 0, pointHoverRadius: 3, tension: 0, borderWidth: 1.5 };
+
 /** One distinct color per account line, repeating only beyond six accounts. */
 export function accountColors(count: number, palette: string[]): string[] {
   return Array.from(
@@ -117,11 +123,10 @@ export class FinanceBalanceChartComponent implements OnDestroy {
     const chart = this.chart;
     if (!chart) return;
 
-    const line = { pointRadius: 0, pointHoverRadius: 3, tension: 0.25, borderWidth: 1.5 };
     chart.data.labels = history.map(({ month }) => formatMonth(month, 'short'));
     chart.data.datasets = [
       {
-        ...line,
+        ...LINE_STYLE,
         label: 'Net worth',
         data: history.map((point) => point.total),
         borderColor: cssToken('--gold'),
@@ -129,7 +134,7 @@ export class FinanceBalanceChartComponent implements OnDestroy {
         borderWidth: 2.5,
       },
       ...series.map(({ account, color }) => ({
-        ...line,
+        ...LINE_STYLE,
         label: account.name,
         data: history.map((point) => point.byAccount.get(account.id) ?? 0),
         borderColor: color,
