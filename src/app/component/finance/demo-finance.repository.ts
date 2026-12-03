@@ -282,6 +282,7 @@ const CATEGORIES: Category[] = [
   { parentId: 3, id: 31, name: 'Household appliances', kind: 'expense' },
   { parentId: 3, id: 32, name: 'Clothing', kind: 'expense' },
   { parentId: 3, id: 33, name: 'Health', kind: 'expense' },
+  { parentId: 3, id: 34, name: 'ATM', kind: 'expense' },
   { parentId: 3, id: 39, name: 'Other consumption', kind: 'expense' },
   { parentId: null, id: 4, name: 'Mobility', kind: 'expense' },
   { parentId: 4, id: 40, name: 'Car', kind: 'expense' },
