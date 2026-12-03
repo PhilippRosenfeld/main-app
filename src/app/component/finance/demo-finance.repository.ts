@@ -98,11 +98,154 @@ const PERIODIC: {
     title: 'Cloud storage',
     months: [6],
     day: 20,
-    categoryId: 60,
+    categoryId: 61,
     amount: [9900, 9900],
     notes: '2 TB plan, renews automatically',
   },
   { title: 'Legal insurance', months: [9], day: 1, categoryId: 52, amount: [21000, 21000] },
+];
+
+/** Bookings with fixed amounts: day, months, account and category per year. */
+const FIXED: {
+  title: string;
+  months: number[];
+  day: number;
+  amount: Record<number, number>;
+  categoryId: number;
+  /** 'in' arrives at the account, 'out' leaves it. */
+  direction: 'in' | 'out';
+  account: number;
+  recurring: boolean;
+  notes?: string;
+  tags?: string[];
+}[] = [
+  {
+    title: 'Holiday bonus',
+    months: [6],
+    day: 1,
+    amount: { 2025: 240000, 2026: 250000 },
+    categoryId: 12,
+    direction: 'in',
+    account: GIRO,
+    recurring: true,
+    notes: '14th salary',
+  },
+  {
+    title: 'Christmas bonus',
+    months: [11],
+    day: 1,
+    amount: { 2025: 240000, 2026: 250000 },
+    categoryId: 12,
+    direction: 'in',
+    account: GIRO,
+    recurring: true,
+    notes: '13th salary',
+  },
+  {
+    title: 'Savings interest',
+    months: [12],
+    day: 31,
+    amount: { 2025: 9800, 2026: 14200 },
+    categoryId: 13,
+    direction: 'in',
+    account: SAVINGS,
+    recurring: true,
+  },
+  {
+    title: 'Capital gains tax',
+    months: [12],
+    day: 31,
+    amount: { 2025: 2695, 2026: 3905 },
+    categoryId: 71,
+    direction: 'out',
+    account: SAVINGS,
+    recurring: true,
+    notes: '27.5 % on the savings interest',
+  },
+  {
+    title: 'Tax refund',
+    months: [5],
+    day: 22,
+    amount: { 2025: 41200, 2026: 38700 },
+    categoryId: 14,
+    direction: 'in',
+    account: GIRO,
+    recurring: false,
+    notes: 'Employee tax assessment for the year before',
+  },
+  {
+    title: 'Music streaming',
+    months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    day: 18,
+    amount: { 2025: 1099, 2026: 1199 },
+    categoryId: 61,
+    direction: 'out',
+    account: GIRO,
+    recurring: true,
+  },
+  {
+    title: 'Accident insurance',
+    months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    day: 10,
+    amount: { 2025: 1450, 2026: 1450 },
+    categoryId: 55,
+    direction: 'out',
+    account: GIRO,
+    recurring: true,
+  },
+  {
+    title: 'Account fee',
+    months: [3, 6, 9, 12],
+    day: 28,
+    amount: { 2025: 1890, 2026: 1990 },
+    categoryId: 72,
+    direction: 'out',
+    account: GIRO,
+    recurring: true,
+  },
+  {
+    title: 'Pharmacy',
+    months: [2, 5, 9, 11],
+    day: 12,
+    amount: { 2025: 1890, 2026: 2340 },
+    categoryId: 33,
+    direction: 'out',
+    account: GIRO,
+    recurring: false,
+  },
+  {
+    title: 'Dentist',
+    months: [8],
+    day: 20,
+    amount: { 2025: 12000, 2026: 9500 },
+    categoryId: 33,
+    direction: 'out',
+    account: GIRO,
+    recurring: false,
+    notes: 'Check-up and cleaning',
+  },
+  {
+    title: 'Holiday flat',
+    months: [7],
+    day: 8,
+    amount: { 2025: 68000, 2026: 74000 },
+    categoryId: 64,
+    direction: 'out',
+    account: GIRO,
+    recurring: false,
+    notes: 'One week by the lake',
+    tags: ['travel'],
+  },
+  {
+    title: 'Art supplies',
+    months: [3, 10],
+    day: 14,
+    amount: { 2025: 3400, 2026: 4100 },
+    categoryId: 65,
+    direction: 'out',
+    account: CASH,
+    recurring: false,
+  },
 ];
 
 const ACCOUNTS: Account[] = [
@@ -111,17 +254,24 @@ const ACCOUNTS: Account[] = [
   { id: 3, name: 'Cash', owner: 'Sam', openingBalance: 30000 },
 ];
 
-/** Monthly limits: groceries usually fit, leisure and clothing now and then do not. */
+/**
+ * Monthly limits: groceries usually fit, leisure and clothing now and then do not, and
+ * subscriptions go over in June, when the yearly cloud storage renews.
+ */
 const BUDGETS: Budget[] = [
   { categoryId: 30, amount: 45000 },
   { categoryId: 32, amount: 6000 },
   { categoryId: 63, amount: 9000 },
   { categoryId: 21, amount: 8500 },
+  { categoryId: 61, amount: 3000 },
 ];
 
 const CATEGORIES: Category[] = [
   { parentId: null, id: 1, name: 'Income', kind: 'income' },
   { parentId: 1, id: 10, name: 'Salary', kind: 'income' },
+  { parentId: 1, id: 12, name: 'Bonus', kind: 'income' },
+  { parentId: 1, id: 13, name: 'Interest & dividends', kind: 'income' },
+  { parentId: 1, id: 14, name: 'Refunds', kind: 'income' },
   { parentId: 1, id: 11, name: 'Other income', kind: 'income' },
   { parentId: null, id: 2, name: 'Housing expenses', kind: 'expense' },
   { parentId: 2, id: 20, name: 'Rent', kind: 'expense' },
@@ -131,7 +281,8 @@ const CATEGORIES: Category[] = [
   { parentId: 3, id: 30, name: 'Groceries', kind: 'expense' },
   { parentId: 3, id: 31, name: 'Household appliances', kind: 'expense' },
   { parentId: 3, id: 32, name: 'Clothing', kind: 'expense' },
-  { parentId: 3, id: 33, name: 'Other consumption', kind: 'expense' },
+  { parentId: 3, id: 33, name: 'Health', kind: 'expense' },
+  { parentId: 3, id: 39, name: 'Other consumption', kind: 'expense' },
   { parentId: null, id: 4, name: 'Mobility', kind: 'expense' },
   { parentId: 4, id: 40, name: 'Car', kind: 'expense' },
   { parentId: 4, id: 41, name: 'Public transport', kind: 'expense' },
@@ -142,12 +293,18 @@ const CATEGORIES: Category[] = [
   { parentId: 5, id: 52, name: 'Legal insurance', kind: 'expense' },
   { parentId: 5, id: 53, name: 'Life insurance', kind: 'expense' },
   { parentId: 5, id: 54, name: 'Private pension', kind: 'expense' },
+  { parentId: 5, id: 55, name: 'Accident insurance', kind: 'expense' },
   { parentId: null, id: 6, name: 'Leisure', kind: 'expense' },
   { parentId: 6, id: 60, name: 'Technology', kind: 'expense' },
+  { parentId: 6, id: 61, name: 'Subscriptions', kind: 'expense' },
   { parentId: 6, id: 62, name: 'Books', kind: 'expense' },
+  { parentId: 6, id: 64, name: 'Travel', kind: 'expense' },
+  { parentId: 6, id: 65, name: 'Hobbies', kind: 'expense' },
   { parentId: 6, id: 63, name: 'Other leisure', kind: 'expense' },
   { parentId: null, id: 7, name: 'Financial', kind: 'expense' },
   { parentId: 7, id: 70, name: 'Financial restructuring', kind: 'expense' },
+  { parentId: 7, id: 71, name: 'Taxes', kind: 'expense' },
+  { parentId: 7, id: 72, name: 'Bank fees', kind: 'expense' },
 ];
 
 export function generateDemoData(): FinanceData {
@@ -218,7 +375,7 @@ export function generateDemoData(): FinanceData {
         targetAccountId: null,
         tags: [],
         recurring: true,
-        categoryId: 63,
+        categoryId: 61,
       });
 
       for (const payment of PERIODIC.filter((p) => p.months.includes(month))) {
@@ -292,6 +449,25 @@ export function generateDemoData(): FinanceData {
           ...(transactions.length % 2
             ? { notes: extra.notes[transactions.length % extra.notes.length] }
             : {}),
+        });
+      }
+    }
+  }
+
+  for (const year of YEARS) {
+    for (const booking of FIXED) {
+      for (const month of booking.months) {
+        transactions.push({
+          id: 0,
+          title: booking.title,
+          amount: booking.amount[year],
+          sourceAccountId: booking.direction === 'out' ? booking.account : null,
+          targetAccountId: booking.direction === 'in' ? booking.account : null,
+          tags: booking.tags ?? [],
+          date: isoDate(year, month, booking.day),
+          recurring: booking.recurring,
+          categoryId: booking.categoryId,
+          notes: booking.notes ?? null,
         });
       }
     }

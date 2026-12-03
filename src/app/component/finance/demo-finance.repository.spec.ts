@@ -102,6 +102,18 @@ describe('DemoFinanceRepository', () => {
 describe('demo budgets and balances', () => {
   const data = generateDemoData();
 
+  it('books income on income categories and expenses on expense categories', () => {
+    const kinds = new Map(data.categories.map((category) => [category.id, category.kind]));
+    const mismatched = data.transactions.filter((transaction) => {
+      if (transaction.categoryId === null) return false;
+      const expected = transaction.sourceAccountId === null ? 'income' : 'expense';
+      return transaction.targetAccountId !== null && transaction.sourceAccountId !== null
+        ? true
+        : kinds.get(transaction.categoryId) !== expected;
+    });
+    expect(mismatched).toEqual([]);
+  });
+
   it('only sets budgets for existing expense categories', () => {
     const expenses = new Set(
       data.categories.filter((category) => category.kind === 'expense').map(({ id }) => id),
