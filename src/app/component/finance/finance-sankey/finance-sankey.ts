@@ -70,7 +70,8 @@ export class FinanceSankeyComponent implements OnDestroy {
       [SANKEY_LEFT_OVER]: 'Left over',
       [SANKEY_DEFICIT]: 'From reserves',
       [SANKEY_UNCATEGORIZED]: 'Uncategorized',
-      [SANKEY_UNCATEGORIZED_INCOME]: 'Other income',
+      // Not "Other income": that name is taken by a category, and two nodes would look alike.
+      [SANKEY_UNCATEGORIZED_INCOME]: 'Uncategorized',
     };
     for (const category of this.categories()) {
       labels[`cat:${category.id}`] = category.name;

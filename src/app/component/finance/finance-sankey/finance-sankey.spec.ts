@@ -7,7 +7,7 @@ import {
   SANKEY_UNCATEGORIZED,
   SANKEY_UNCATEGORIZED_INCOME,
 } from '../finance.sankey';
-import { CATEGORIES, FIXTURE } from '../finance.testing';
+import { CATEGORIES, FIXTURE, GIRO, tx } from '../finance.testing';
 import { FinanceSankeyComponent, labelledNodes, nodeColorToken } from './finance-sankey';
 
 describe('nodeColorToken', () => {
@@ -73,5 +73,21 @@ describe('FinanceSankeyComponent', () => {
     expect(rows).toContainEqual(['Salary', 'Budget', '€20.00']);
     expect(rows).toContainEqual(['Housing', 'Rent', '€8.00']);
     expect(rows).toContainEqual(['Budget', 'Left over', '€11.00']);
+  });
+
+  it('labels income without a category as uncategorized, apart from "Other income"', async () => {
+    const fixture = TestBed.createComponent(FinanceSankeyComponent);
+    fixture.componentRef.setInput('transactions', [tx('2026-01-01', 1000, null, GIRO)]);
+    fixture.componentRef.setInput('categories', [
+      ...CATEGORIES,
+      { id: 11, parentId: null, name: 'Other income', kind: 'income' },
+    ]);
+    await fixture.whenStable();
+
+    const sources = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr td:first-child'),
+    ].map((cell) => cell.textContent!.trim());
+    expect(sources).toContain('Uncategorized');
+    expect(sources).not.toContain('Other income');
   });
 });
