@@ -11,6 +11,13 @@ export interface ColumnMapping {
   /** Joined with " · " to the title, e.g. the payee and the payment reference. */
   title: number[];
   notes: number | null;
+  /**
+   * For files that name both sides of a payment: the other side comes first in the title,
+   * the payee for money going out and the payer for money coming in. The own name in the
+   * other column is left out.
+   */
+  payer: number | null;
+  payee: number | null;
 }
 
 /** A column by its fixed position or by the names its header may have (any case). */
@@ -26,6 +33,8 @@ export interface BankPreset {
   amount?: ColumnRef;
   title: ColumnRef[];
   notes?: ColumnRef;
+  payer?: ColumnRef;
+  payee?: ColumnRef;
 }
 
 /**
@@ -59,6 +68,10 @@ export const BANK_PRESETS: BankPreset[] = [
     title: [1],
   },
   {
+    // Columns of the online banking export: EZ, Buchungsdatum, Valutadatum, Buchungstext,
+    // Interne Notiz, Währung, Betrag, Belegdaten, Belegnummer, Auftraggebername,
+    // Auftraggeberkonto, Auftraggeber BIC, Empfängername, Empfängerkonto, Empfänger BIC,
+    // Verwendungszweck.
     id: 'bank-austria',
     name: 'Bank Austria',
     hasHeader: true,
@@ -66,10 +79,10 @@ export const BANK_PRESETS: BankPreset[] = [
     dateFormat: 'DMY',
     date: ['buchungsdatum', 'datum'],
     amount: ['betrag', 'betrag in eur'],
-    title: [
-      ['empfänger', 'auftraggeber/empfänger', 'empfängername', 'name'],
-      ['buchungstext', 'verwendungszweck', 'zahlungsreferenz'],
-    ],
+    payer: ['auftraggebername', 'auftraggeber'],
+    payee: ['empfängername', 'empfänger'],
+    title: [['buchungstext'], ['verwendungszweck', 'zahlungsreferenz']],
+    notes: ['interne notiz'],
   },
   {
     id: 'n26',
@@ -94,6 +107,8 @@ export const MANUAL_MAPPING: ColumnMapping = {
   amount: null,
   title: [],
   notes: null,
+  payer: null,
+  payee: null,
 };
 
 /** The column mapping of a preset, with header names looked up in the file's first row. */
@@ -113,6 +128,8 @@ export function presetMapping(preset: BankPreset, firstRow: string[]): ColumnMap
     amount: find(preset.amount),
     title: preset.title.map(find).filter((index) => index !== null),
     notes: find(preset.notes),
+    payer: find(preset.payer),
+    payee: find(preset.payee),
   };
 }
 
@@ -138,10 +155,13 @@ export function readRows(rows: string[][], mapping: ColumnMapping): ImportRow[] 
       mapping.date === null ? null : parseDate(cells[mapping.date] ?? '', mapping.dateFormat);
     const amount =
       mapping.amount === null ? null : parseAmount(cells[mapping.amount] ?? '', mapping.decimal);
-    const title = mapping.title
+    const otherSide = amount === null ? null : amount < 0 ? mapping.payee : mapping.payer;
+    const parts = [otherSide, ...mapping.title]
+      .filter((column) => column !== null)
       .map((column) => clean(cells[column]))
-      .filter((part) => part !== '')
-      .join(' · ');
+      .filter((part) => part !== '');
+    // The name often repeats in the booking text; show it once.
+    const title = [...new Set(parts)].join(' · ');
     const notes = mapping.notes === null ? '' : clean(cells[mapping.notes]);
 
     let problem: string | null = null;
