@@ -12,7 +12,7 @@ import {
 import { categoryOptions } from '../finance.categories';
 import { today } from '../finance.dates';
 import { parseDate } from '../finance.csv';
-import { categorize } from '../finance.import';
+import { matchRule } from '../finance.import';
 import { Account, Category, CategoryRule, Transaction, TransactionDraft } from '../finance.model';
 import { TransactionKind, classify } from '../finance.stats';
 
@@ -112,9 +112,14 @@ export class FinanceTransactionFormComponent {
   /** After typing a title, a matching rule fills in a category that is still empty. */
   protected suggestCategory(): void {
     if (this.categoryId() !== null || this.kind() === 'transfer') return;
-    const suggestion = categorize(this.title(), this.rules());
-    if (this.categoryChoices().some(({ id }) => id === suggestion)) {
-      this.categoryId.set(suggestion);
+    const choices = new Set(this.categoryChoices().map(({ id }) => id));
+    const rule = matchRule(
+      this.title(),
+      this.rules(),
+      ({ categoryId }) => categoryId !== null && choices.has(categoryId),
+    );
+    if (rule) {
+      this.categoryId.set(rule.categoryId);
     }
   }
 

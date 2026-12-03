@@ -243,11 +243,28 @@
                   [disabled]="!row.canImport"
                   (change)="setCategory(row.line, rowCategory.value)"
                 >
-                  <option value="" [selected]="row.categoryId === null">No category</option>
+                  <option
+                    value=""
+                    [selected]="row.categoryId === null && row.transferAccountId === null"
+                  >
+                    No category
+                  </option>
                   @for (option of rowOptions(row.amount); track option.id) {
                     <option [value]="option.id" [selected]="option.id === row.categoryId">
                       {{ option.label }}
                     </option>
+                  }
+                  @if (transferAccounts().length) {
+                    <optgroup label="Transfer">
+                      @for (account of transferAccounts(); track account.id) {
+                        <option
+                          [value]="TRANSFER_PREFIX + account.id"
+                          [selected]="account.id === row.transferAccountId"
+                        >
+                          ⇄ {{ account.name }}
+                        </option>
+                      }
+                    </optgroup>
                   }
                 </select>
               </td>
@@ -273,7 +290,8 @@
 
   <h3 class="imp-rules-title">Category rules</h3>
   <p class="muted imp-hint">
-    A rule gives every imported transaction whose title contains the text this category.
+    A rule gives every imported transaction whose title contains the text this category, or makes it
+    a transfer to or from another account.
   </p>
   @if (rules().length) {
     <ul class="imp-rules">
@@ -281,7 +299,7 @@
         <li>
           <span
             >“{{ rule.pattern }}” <i class="bi bi-arrow-right" aria-hidden="true"></i>
-            {{ categoryName(rule.categoryId) }}</span
+            {{ ruleTarget(rule) }}</span
           >
           <button
             type="button"
@@ -314,6 +332,11 @@
         @for (option of categoryOptions(); track option.id) {
           <option [value]="option.id">{{ option.label }}</option>
         }
+        <optgroup label="Transfer to or from">
+          @for (account of accounts(); track account.id) {
+            <option [value]="TRANSFER_PREFIX + account.id">⇄ {{ account.name }}</option>
+          }
+        </optgroup>
       </select>
     </div>
     <button type="submit" class="btn" [disabled]="busy()">

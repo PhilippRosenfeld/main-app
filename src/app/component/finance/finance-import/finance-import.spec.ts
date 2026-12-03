@@ -14,7 +14,10 @@ const CATEGORIES: Category[] = [
   { id: 10, parentId: null, name: 'Salary', kind: 'income' },
 ];
 
-const RULES: CategoryRule[] = [{ id: 1, pattern: 'billa', categoryId: 30 }];
+const RULES: CategoryRule[] = [
+  { id: 1, pattern: 'billa', categoryId: 30, accountId: null },
+  { id: 2, pattern: 'Wertpapier', categoryId: null, accountId: 2 },
+];
 
 /** A George export: semicolons, decimal comma, German header. */
 const GEORGE_CSV = [
@@ -141,5 +144,33 @@ describe('FinanceImportComponent', () => {
     await fixture.whenStable();
 
     expect(rows()).toEqual([['3 Feb 2026', 'Bakery', '−€3.20']]);
+  });
+
+  it('turns rows into transfers with a transfer rule, in both directions', async () => {
+    const { element, upload, importButton, imported } = await render();
+
+    await upload(
+      [
+        'Buchungsdatum;Partnername;Betrag;Buchungs-Info',
+        '03.02.2026;;-500,00;Wertpapier-Kauf',
+        '04.02.2026;;200,00;Wertpapier-Verkauf',
+      ].join('\n'),
+    );
+
+    const choices = [...element.querySelectorAll<HTMLSelectElement>('.imp-table select')].map(
+      (select) => select.selectedOptions[0].textContent!.trim(),
+    );
+    expect(choices).toEqual(['⇄ Savings', '⇄ Savings']);
+    importButton().click();
+    expect(
+      imported[0].map(({ sourceAccountId, targetAccountId, categoryId }) => ({
+        sourceAccountId,
+        targetAccountId,
+        categoryId,
+      })),
+    ).toEqual([
+      { sourceAccountId: 1, targetAccountId: 2, categoryId: null },
+      { sourceAccountId: 2, targetAccountId: 1, categoryId: null },
+    ]);
   });
 });
