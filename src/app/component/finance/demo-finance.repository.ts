@@ -300,11 +300,14 @@ const CATEGORIES: Category[] = [
   { parentId: 6, id: 62, name: 'Books', kind: 'expense' },
   { parentId: 6, id: 64, name: 'Travel', kind: 'expense' },
   { parentId: 6, id: 65, name: 'Hobbies', kind: 'expense' },
+  { parentId: 6, id: 66, name: 'Restaurants', kind: 'expense' },
   { parentId: 6, id: 63, name: 'Other leisure', kind: 'expense' },
   { parentId: null, id: 7, name: 'Financial', kind: 'expense' },
   { parentId: 7, id: 70, name: 'Financial restructuring', kind: 'expense' },
   { parentId: 7, id: 71, name: 'Taxes', kind: 'expense' },
   { parentId: 7, id: 72, name: 'Bank fees', kind: 'expense' },
+  { parentId: null, id: 8, name: 'Education', kind: 'expense' },
+  { parentId: null, id: 9, name: 'Private transfers', kind: 'expense' },
 ];
 
 export function generateDemoData(): FinanceData {
