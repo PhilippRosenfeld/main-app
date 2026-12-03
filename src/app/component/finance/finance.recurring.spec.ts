@@ -132,6 +132,72 @@ describe('recurringPayments', () => {
   });
 });
 
+describe('recurringPayments without the recurring flag', () => {
+  function unmarked(date: string, amount: number, title: string, categoryId: number | null = 20) {
+    return { ...tx(date, amount, GIRO, null, categoryId), title };
+  }
+
+  it('finds regular payments with similar amounts, as from an imported statement', () => {
+    const payments = recurringPayments([
+      ...['06-10', '07-10', '08-10', '09-10', '10-12'].map((d) =>
+        unmarked(`2026-${d}`, 10800, 'SEPA Lastschrift a/City Power · 4711'),
+      ),
+      // A higher bill once does not stop the detection.
+      ...[3081, 5781, 3081, 3081].map((amount, i) =>
+        unmarked(`2026-0${i + 5}-04`, amount, 'SEPA Lastschrift a/Phone Co', 61),
+      ),
+      ...['01-13', '04-08', '07-07', '10-06'].map((d, i) =>
+        unmarked(`2026-${d}`, [788, 1414, 1397, 788][i], `DepG ${i + 1}.Qu 2026`, 72),
+      ),
+    ]);
+
+    expect(payments.map((p) => [p.title, p.intervalMonths, p.dates.length])).toEqual([
+      ['SEPA Lastschrift a/City Power', 1, 5],
+      ['SEPA Lastschrift a/Phone Co', 1, 4],
+      ['DepG', 3, 4],
+    ]);
+  });
+
+  it('ignores shopping now and then, payments seen only twice and varying amounts', () => {
+    const payments = recurringPayments([
+      ...['01-02', '07-03', '08-24', '09-28'].map((d) => unmarked(`2026-${d}`, 1500, 'Burger')),
+      ...['01-05', '02-05'].map((d) => unmarked(`2026-${d}`, 995, 'Audiobooks')),
+      ...[1200, 39284, 1690, 25].map((amount, i) =>
+        unmarked(`2026-0${i + 1}-05`, amount, 'PayPal', null),
+      ),
+    ]);
+
+    expect(payments).toEqual([]);
+  });
+
+  it('joins a shorter title into a longer one that contains all its words', () => {
+    const payments = recurringPayments([
+      ...['01', '02', '03'].map((m) => unmarked(`2026-${m}-05`, 30000, 'Gutschrift a/Alex', 11)),
+      ...['04', '05', '06'].map((m) =>
+        unmarked(`2026-${m}-05`, 30000, 'Alex · Gutschrift a/Alex', 11),
+      ),
+      // Same words, but another category: a different payment.
+      ...['01', '02', '03'].map((m) => unmarked(`2026-${m}-07`, 2000, 'Gutschrift a/Alex', 14)),
+    ]);
+
+    expect(payments.map((p) => [p.title, p.dates.length, p.ended])).toEqual([
+      ['Alex · Gutschrift a/Alex', 6, false],
+      ['Gutschrift a/Alex', 3, true],
+    ]);
+  });
+
+  it('adds unmarked transactions to a payment that has one marked as recurring', () => {
+    const payments = recurringPayments([
+      { ...tx('2026-05-03', 800, GIRO, null, 20), title: 'Rent', recurring: true },
+      unmarked('2026-06-03', 800, 'Rent'),
+    ]);
+
+    expect(payments.map((p) => [p.dates, p.intervalMonths])).toEqual([
+      [['2026-05-03', '2026-06-03'], 1],
+    ]);
+  });
+});
+
 describe('paymentTitle', () => {
   it('drops words with digits and separators left at the ends', () => {
     expect(paymentTitle('Rent 03/26')).toBe('Rent');

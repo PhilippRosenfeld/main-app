@@ -42,30 +42,52 @@ export function paymentTitle(title: string): string {
 }
 
 /**
- * Groups transactions marked as recurring into payments and derives each payment's
- * interval from the gaps between its dates. Transfers are not payments and are skipped.
+ * Groups transactions into recurring payments and derives each payment's interval from the
+ * gaps between its dates. Transfers are not payments and are skipped.
+ *
+ * Transactions with the same title and category form a payment when one of them is marked
+ * as recurring, or when they look regular, see {@link looksRegular}: imported bank
+ * statements carry no recurring flag, so their standing orders and direct debits are found
+ * this way.
  *
  * Whether a payment has ended is judged against the latest transaction of any kind, not
  * against today, so data that was last imported a while ago does not look ended.
  */
 export function recurringPayments(transactions: Transaction[]): RecurringPayment[] {
-  const groups = new Map<string, Transaction[]>();
+  const byKey = new Map<string, Group>();
   let latest = '';
   for (const transaction of transactions) {
     if (transaction.date > latest) latest = transaction.date;
-    if (!transaction.recurring || classify(transaction) === 'transfer') continue;
-    const key = `${paymentTitle(transaction.title).toLowerCase()}|${transaction.categoryId ?? ''}`;
-    const group = groups.get(key);
-    if (group) group.push(transaction);
-    else groups.set(key, [transaction]);
+    if (classify(transaction) === 'transfer') continue;
+    const title = paymentTitle(transaction.title).toLowerCase();
+    const key = `${title}|${transaction.categoryId ?? ''}`;
+    let group = byKey.get(key);
+    if (!group) {
+      group = {
+        key,
+        words: new Set(title.split(' ')),
+        categoryId: transaction.categoryId,
+        transactions: [],
+        marked: false,
+      };
+      byKey.set(key, group);
+    }
+    group.transactions.push(transaction);
+    group.marked ||= transaction.recurring;
   }
 
-  return [...groups].map(([key, group]) => {
-    const sorted = [...group].sort((a, b) => a.date.localeCompare(b.date));
+  const groups = joinShortTitles([...byKey.values()])
+    .map(({ key, transactions, marked }) => ({
+      key,
+      marked,
+      sorted: [...transactions].sort((a, b) => a.date.localeCompare(b.date)),
+    }))
+    .filter(({ marked, sorted }) => marked || looksRegular(sorted));
+
+  return groups.map(({ key, sorted }) => {
     const dates = sorted.map((transaction) => transaction.date);
     const last = sorted.at(-1)!;
-    const gaps = dates.slice(1).map((date, index) => daysBetween(dates[index], date));
-    const intervalMonths = gaps.length ? regularInterval(median(gaps)) : null;
+    const intervalMonths = paymentInterval(dates);
     // Average over the last year only, so a raise in rent shows up in the fixed costs.
     const recent = intervalMonths ? sorted.slice(-Math.max(1, 12 / intervalMonths)) : sorted;
     const average = recent.reduce((sum, t) => sum + t.amount, 0) / recent.length;
@@ -88,6 +110,76 @@ export function recurringPayments(transactions: Transaction[]): RecurringPayment
       ended,
     };
   });
+}
+
+interface Group {
+  key: string;
+  /** Words of the title without numbers, in lower case. */
+  words: Set<string>;
+  categoryId: number | null;
+  transactions: Transaction[];
+  /** One of the transactions is marked as recurring. */
+  marked: boolean;
+}
+
+/**
+ * Moves the transactions of each group into a group of the same category whose title
+ * contains all its words; changes the groups it is given.
+ * Banks shorten titles now and then, and older imports may lack the name of the other
+ * side, e.g. "Gutschrift a/Alex" next to "Alex · Gutschrift a/Alex".
+ */
+function joinShortTitles(groups: Group[]): Group[] {
+  const kept: Group[] = [];
+  // Longest titles first, so every group meets the longer ones before it is kept.
+  for (const group of [...groups].sort((a, b) => b.words.size - a.words.size)) {
+    const target =
+      group.words.size > 1
+        ? kept.find(
+            (other) =>
+              other.categoryId === group.categoryId &&
+              [...group.words].every((word) => other.words.has(word)),
+          )
+        : undefined;
+    if (target) {
+      target.transactions.push(...group.transactions);
+      target.marked ||= group.marked;
+    } else {
+      kept.push(group);
+    }
+  }
+  // Back in the original order.
+  return groups.filter((group) => kept.includes(group));
+}
+
+/**
+ * Whether transactions with the same title look like a recurring payment: at
+ * least three of them, most gaps between them fit one usual interval, and most amounts are
+ * close to each other. Shopping at the same store now and then fails on the gaps, card
+ * payments that only share a title like "POS" fail on the amounts.
+ */
+export function looksRegular(sorted: Transaction[]): boolean {
+  if (sorted.length < 3) return false;
+  const dates = sorted.map((transaction) => transaction.date);
+  const interval = paymentInterval(dates);
+  if (interval === null) return false;
+  const gaps = dates.slice(1).map((date, index) => daysBetween(dates[index], date));
+  const amounts = sorted.map((transaction) => transaction.amount);
+  const typical = median(amounts);
+  return (
+    mostly(gaps, (gap) => regularInterval(gap) === interval) &&
+    mostly(amounts, (amount) => amount >= typical / 2 && amount <= typical * 2)
+  );
+}
+
+/** The usual interval in months between the dates (oldest first), or null if none fits. */
+function paymentInterval(dates: IsoDate[]): number | null {
+  const gaps = dates.slice(1).map((date, index) => daysBetween(dates[index], date));
+  return gaps.length ? regularInterval(median(gaps)) : null;
+}
+
+/** At least three quarters of the values pass; one late booking or price change is fine. */
+function mostly<T>(values: T[], test: (value: T) => boolean): boolean {
+  return values.filter(test).length >= values.length * 0.75;
 }
 
 /** Rounds a gap in days to a usual payment interval in months, or null if none fits. */
