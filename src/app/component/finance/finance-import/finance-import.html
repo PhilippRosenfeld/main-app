@@ -138,6 +138,38 @@
             }
           </select>
         </div>
+        <div class="field">
+          <label class="label" for="imp-payer">Payer column (money in)</label>
+          <select
+            #payerSelect
+            id="imp-payer"
+            class="select"
+            (change)="updateMapping({ payer: column(payerSelect.value) })"
+          >
+            <option value="" [selected]="mapping().payer === null">None</option>
+            @for (option of columns(); track option.index) {
+              <option [value]="option.index" [selected]="option.index === mapping().payer">
+                {{ option.label }}
+              </option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label class="label" for="imp-payee">Payee column (money out)</label>
+          <select
+            #payeeSelect
+            id="imp-payee"
+            class="select"
+            (change)="updateMapping({ payee: column(payeeSelect.value) })"
+          >
+            <option value="" [selected]="mapping().payee === null">None</option>
+            @for (option of columns(); track option.index) {
+              <option [value]="option.index" [selected]="option.index === mapping().payee">
+                {{ option.label }}
+              </option>
+            }
+          </select>
+        </div>
         <fieldset class="form-wide imp-title-columns">
           <legend class="label">Title from</legend>
           @for (option of columns(); track option.index) {

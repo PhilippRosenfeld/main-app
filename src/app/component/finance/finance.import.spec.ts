@@ -23,6 +23,41 @@ describe('presetMapping', () => {
       amount: 3,
       title: [2, 4],
       notes: null,
+      payer: null,
+      payee: null,
+    });
+  });
+
+  it('finds every column of a Bank Austria export', () => {
+    const header = [
+      'EZ',
+      'Buchungsdatum',
+      'Valutadatum',
+      'Buchungstext',
+      'Interne Notiz',
+      'Währung',
+      'Betrag',
+      'Belegdaten',
+      'Belegnummer',
+      'Auftraggebername',
+      'Auftraggeberkonto',
+      'Auftraggeber BIC',
+      'Empfängername',
+      'Empfängerkonto',
+      'Empfänger BIC',
+      'Verwendungszweck',
+    ];
+
+    expect(presetMapping(preset('bank-austria'), header)).toEqual({
+      hasHeader: true,
+      decimal: ',',
+      dateFormat: 'DMY',
+      date: 1,
+      amount: 6,
+      title: [3, 15],
+      notes: 4,
+      payer: 9,
+      payee: 12,
     });
   });
 
@@ -55,6 +90,8 @@ describe('readRows', () => {
     amount: 2,
     title: [1, 3],
     notes: null,
+    payer: null,
+    payee: null,
   };
 
   it('reads date, signed amount and a joined title', () => {
@@ -99,6 +136,20 @@ describe('readRows', () => {
     ).map((row) => row.problem);
 
     expect(problems).toEqual(['No valid date', 'No valid amount', 'No title']);
+  });
+
+  it('starts the title with the other side: the payee for money out, the payer for money in', () => {
+    const titles = readRows(
+      [
+        ['Datum', 'Betrag', 'Auftraggeber', 'Empfänger', 'Text'],
+        ['03.02.2026', '-23,40', 'Me', 'BILLA AG', 'BILLA AG'],
+        ['01.02.2026', '2.500,00', 'Employer', 'Me', 'Salary February'],
+        ['05.02.2026', '-9,90', 'Me', '', 'Card payment'],
+      ],
+      { ...mapping, amount: 1, title: [4], payer: 2, payee: 3 },
+    ).map((row) => row.title);
+
+    expect(titles).toEqual(['BILLA AG', 'Employer · Salary February', 'Card payment']);
   });
 });
 
