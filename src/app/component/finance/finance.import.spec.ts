@@ -152,6 +152,18 @@ describe('readRows', () => {
 
     expect(titles).toEqual(['BILLA AG', 'Employer · Salary February', 'Card payment']);
   });
+
+  it('takes the payer for a direct debit, which names the account holder as the payee', () => {
+    const titles = readRows(
+      [
+        ['Datum', 'Betrag', 'Auftraggeber', 'Empfänger', 'Text'],
+        ['01.12.2026', '-22,65', 'Insurance AG', 'Me Street 1', 'SEPA Lastschrift a/Insurance AG'],
+      ],
+      { ...mapping, amount: 1, title: [4], payer: 2, payee: 3 },
+    ).map((row) => row.title);
+
+    expect(titles).toEqual(['Insurance AG · SEPA Lastschrift a/Insurance AG']);
+  });
 });
 
 describe('matchRule', () => {

@@ -13,8 +13,8 @@ export interface ColumnMapping {
   notes: number | null;
   /**
    * For files that name both sides of a payment: the other side comes first in the title,
-   * the payee for money going out and the payer for money coming in. The own name in the
-   * other column is left out.
+   * the payee for money going out and the payer for money coming in or taken by a direct
+   * debit. The own name in the other column is left out.
    */
   payer: number | null;
   payee: number | null;
@@ -145,6 +145,9 @@ export interface ImportRow {
   problem: string | null;
 }
 
+/** Booking texts of a direct debit, e.g. "SEPA Lastschrift a/Insurance AG". */
+const DIRECT_DEBIT = /lastschrift|direct debit/i;
+
 /** Reads the data rows of a file with the given mapping. */
 export function readRows(rows: string[][], mapping: ColumnMapping): ImportRow[] {
   const clean = (text: string | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
@@ -155,7 +158,10 @@ export function readRows(rows: string[][], mapping: ColumnMapping): ImportRow[] 
       mapping.date === null ? null : parseDate(cells[mapping.date] ?? '', mapping.dateFormat);
     const amount =
       mapping.amount === null ? null : parseAmount(cells[mapping.amount] ?? '', mapping.decimal);
-    const otherSide = amount === null ? null : amount < 0 ? mapping.payee : mapping.payer;
+    // A direct debit is started by the one who receives the money, so the bank lists them
+    // as the payer and the own account holder as the payee.
+    const debit = mapping.title.some((column) => DIRECT_DEBIT.test(cells[column] ?? ''));
+    const otherSide = amount === null ? null : amount < 0 && !debit ? mapping.payee : mapping.payer;
     const parts = [otherSide, ...mapping.title]
       .filter((column) => column !== null)
       .map((column) => clean(cells[column]))
