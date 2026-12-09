@@ -50,8 +50,10 @@ interface PreviewRow {
   categoryId: number | null;
   /** The other account when the row is a transfer. */
   transferAccountId: number | null;
-  /** Why the row is left out by default: a problem or a likely duplicate. */
+  /** Why the row is left out by default: a problem, a preset's skip rule or a likely duplicate. */
   status: string | null;
+  /** The status only explains a skip rule of the preset; it is no problem. */
+  statusIsNote: boolean;
   canImport: boolean;
   included: boolean;
   draft: TransactionDraft | null;
@@ -113,7 +115,10 @@ export class FinanceImportComponent {
   protected readonly transferAccounts = computed(() =>
     this.accounts().filter((account) => account.id !== this.accountId()),
   );
-  /** Lines switched on or off by hand; otherwise importable rows without duplicates are on. */
+  /**
+   * Lines switched on or off by hand; otherwise importable rows are on, unless they look
+   * like duplicates or a skip rule of the preset leaves them out.
+   */
   private readonly inclusionChoices = linkedSignal({
     source: this.cells,
     computation: () => new Map<number, boolean>(),
@@ -166,7 +171,7 @@ export class FinanceImportComponent {
           : null;
       // Only saved transactions count: a file may hold two equal payments on one day.
       const duplicate = draft !== null && isDuplicate(draft, existing);
-      const status = row.problem ?? (duplicate ? 'Already imported?' : null);
+      const status = row.problem ?? row.skipped ?? (duplicate ? 'Already imported?' : null);
       const canImport = draft !== null;
       return {
         line: row.line,
@@ -176,8 +181,9 @@ export class FinanceImportComponent {
         categoryId,
         transferAccountId,
         status,
+        statusIsNote: row.problem === null && row.skipped !== undefined,
         canImport,
-        included: canImport && (inclusionChoices.get(row.line) ?? !duplicate),
+        included: canImport && (inclusionChoices.get(row.line) ?? (!duplicate && !row.skipped)),
         draft,
       };
     });

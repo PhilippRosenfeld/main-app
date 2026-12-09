@@ -123,6 +123,27 @@ describe('FinanceImportComponent', () => {
     expect(importButton().textContent).toContain('Import 2 transactions');
   });
 
+  it('leaves out the top-ups of a PayPal download from the bank account', async () => {
+    const { element, upload, importButton } = await render();
+    const preset = element.querySelector<HTMLSelectElement>('#imp-preset')!;
+    preset.value = 'paypal';
+    preset.dispatchEvent(new Event('change'));
+
+    await upload(
+      [
+        '"Datum","Name","Typ","Währung","Brutto","Auswirkung auf Guthaben"',
+        '"05.05.2026","Shop","Express-Checkout-Zahlung","EUR","-21,36","Soll"',
+        '"05.05.2026","","Bankgutschrift auf PayPal-Konto","EUR","21,36","Haben"',
+      ].join('\r\n'),
+    );
+
+    const status = element.querySelector('.imp-status')!;
+    expect(status.textContent).toContain('booked there');
+    // An explanation, not a warning.
+    expect(status.classList).toContain('is-note');
+    expect(importButton().textContent).toContain('Import 1 transaction');
+  });
+
   it('maps the columns by hand for other banks', async () => {
     const { fixture, element, upload, rows } = await render();
     const select = async (selector: string, value: string) => {

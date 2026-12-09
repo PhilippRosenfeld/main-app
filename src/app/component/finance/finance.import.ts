@@ -18,6 +18,16 @@ export interface ColumnMapping {
    */
   payer: number | null;
   payee: number | null;
+  /** Rows left out by default, e.g. PayPal's top-ups from the bank account. */
+  skip?: SkipRule[];
+}
+
+/** Leaves a row out by default when the cell in `column` matches `pattern`. */
+export interface SkipRule {
+  column: number;
+  pattern: RegExp;
+  /** Shown next to the row. */
+  reason: string;
 }
 
 /** A column by its fixed position or by the names its header may have (any case). */
@@ -35,10 +45,11 @@ export interface BankPreset {
   notes?: ColumnRef;
   payer?: ColumnRef;
   payee?: ColumnRef;
+  skip?: (Omit<SkipRule, 'column'> & { column: ColumnRef })[];
 }
 
 /**
- * Export formats of common Austrian banks. Header names differ between versions and
+ * Export formats of common Austrian banks and PayPal. Header names differ between versions and
  * languages, so each column lists the names seen so far; whatever is not found stays
  * open in the column mapping, where it can be chosen by hand.
  */
@@ -97,6 +108,39 @@ export const BANK_PRESETS: BankPreset[] = [
       ['payment reference', 'verwendungszweck'],
     ],
   },
+  {
+    // The activity download (all transactions, CSV). A payment funded from the bank account
+    // comes with a second row that tops up the PayPal balance: the bank account's import
+    // books that money already, as a transfer to PayPal, so the row is left out.
+    id: 'paypal',
+    name: 'PayPal',
+    hasHeader: true,
+    decimal: ',',
+    dateFormat: 'DMY',
+    date: ['datum', 'date'],
+    amount: ['brutto', 'gross'],
+    // The type names rows without a name, such as currency conversions.
+    title: [['name'], ['artikelbezeichnung', 'item title'], ['typ', 'type']],
+    notes: ['hinweis', 'note'],
+    skip: [
+      {
+        column: ['auswirkung auf guthaben', 'balance impact'],
+        pattern: /^memo$/i,
+        reason: 'Does not change the balance',
+      },
+      {
+        column: ['typ', 'type'],
+        // ACH rows take back a top-up the bank account never paid.
+        pattern: /bankgutschrift|bank deposit|abbuchung|withdrawal|\bach\b/i,
+        reason: 'Money from or to the bank account, booked there',
+      },
+      {
+        column: ['währung', 'currency'],
+        pattern: /^(?!eur$)./i,
+        reason: 'Not in euro; the currency conversion has the amount in euro',
+      },
+    ],
+  },
 ];
 
 export const MANUAL_MAPPING: ColumnMapping = {
@@ -120,6 +164,10 @@ export function presetMapping(preset: BankPreset, firstRow: string[]): ColumnMap
     const index = header.findIndex((cell) => ref.includes(cell));
     return index === -1 ? null : index;
   };
+  const skip = (preset.skip ?? []).flatMap((rule) => {
+    const column = find(rule.column);
+    return column === null ? [] : [{ ...rule, column }];
+  });
   return {
     hasHeader: preset.hasHeader,
     decimal: preset.decimal,
@@ -130,6 +178,7 @@ export function presetMapping(preset: BankPreset, firstRow: string[]): ColumnMap
     notes: find(preset.notes),
     payer: find(preset.payer),
     payee: find(preset.payee),
+    ...(skip.length && { skip }),
   };
 }
 
@@ -143,6 +192,8 @@ export interface ImportRow {
   notes: string | null;
   /** Why the row cannot be imported; null when it can. */
   problem: string | null;
+  /** Why the row is left out by default, see {@link SkipRule}; it can still be imported. */
+  skipped?: string;
 }
 
 /** Booking texts of a direct debit, e.g. "SEPA Lastschrift a/Insurance AG". */
@@ -176,7 +227,17 @@ export function readRows(rows: string[][], mapping: ColumnMapping): ImportRow[] 
     else if (amount === 0) problem = 'Amount is zero';
     else if (title === '') problem = 'No title';
 
-    return { line: start + index + 1, date, amount, title, notes: notes || null, problem };
+    const skipped = mapping.skip?.find((rule) => rule.pattern.test(clean(cells[rule.column])));
+
+    return {
+      line: start + index + 1,
+      date,
+      amount,
+      title,
+      notes: notes || null,
+      problem,
+      ...(skipped && { skipped: skipped.reason }),
+    };
   });
 }
 

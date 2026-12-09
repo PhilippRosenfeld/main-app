@@ -94,6 +94,11 @@
   font-style: italic;
 }
 
+/* Rows a preset leaves out on purpose: an explanation, not a warning. */
+.imp-status.is-note {
+  color: var(--muted);
+}
+
 .imp-rules-title {
   margin: 2rem 0 0.3rem;
   font-size: 1.05em;

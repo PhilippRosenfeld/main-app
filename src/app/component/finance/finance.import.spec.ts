@@ -73,6 +73,26 @@ describe('presetMapping', () => {
     });
   });
 
+  it('finds the columns of a PayPal activity download and its skip rules', () => {
+    const header = [
+      'Datum',
+      'Uhrzeit',
+      'Name',
+      'Typ',
+      'Status',
+      'Währung',
+      'Brutto',
+      'Artikelbezeichnung',
+      'Hinweis',
+      'Auswirkung auf Guthaben',
+    ];
+
+    const mapping = presetMapping(preset('paypal'), header);
+
+    expect(mapping).toMatchObject({ date: 0, amount: 6, title: [2, 7, 3], notes: 8 });
+    expect(mapping.skip!.map((rule) => rule.column)).toEqual([9, 3, 5]);
+  });
+
   it('leaves columns open that the header does not have', () => {
     const mapping = presetMapping(preset('n26'), ['Something', 'Else']);
 
@@ -122,6 +142,37 @@ describe('readRows', () => {
         notes: null,
         problem: null,
       },
+    ]);
+  });
+
+  it("marks rows that a preset's skip rules leave out", () => {
+    const paypal = presetMapping(preset('paypal'), [
+      'Datum',
+      'Name',
+      'Typ',
+      'Währung',
+      'Brutto',
+      'Auswirkung auf Guthaben',
+    ]);
+
+    const rows = readRows(
+      [
+        ['Datum', 'Name', 'Typ', 'Währung', 'Brutto', 'Auswirkung auf Guthaben'],
+        ['05.05.2026', 'Shop', 'Express-Checkout-Zahlung', 'EUR', '-21,36', 'Soll'],
+        ['05.05.2026', '', 'Bankgutschrift auf PayPal-Konto', 'EUR', '21,36', 'Haben'],
+        ['06.05.2026', 'Store', 'Allgemeine Zahlung', 'USD', '-20,00', 'Soll'],
+        ['06.05.2026', 'Hotel', 'Vorautorisierung', 'EUR', '-50,00', 'Memo'],
+        ['08.05.2026', '', 'Rückbuchung von ACH-Gutschrift', 'EUR', '-17,24', 'Soll'],
+      ],
+      paypal,
+    );
+
+    expect(rows.map((row) => [row.title, row.skipped])).toEqual([
+      ['Shop · Express-Checkout-Zahlung', undefined],
+      ['Bankgutschrift auf PayPal-Konto', 'Money from or to the bank account, booked there'],
+      ['Store · Allgemeine Zahlung', 'Not in euro; the currency conversion has the amount in euro'],
+      ['Hotel · Vorautorisierung', 'Does not change the balance'],
+      ['Rückbuchung von ACH-Gutschrift', 'Money from or to the bank account, booked there'],
     ]);
   });
 

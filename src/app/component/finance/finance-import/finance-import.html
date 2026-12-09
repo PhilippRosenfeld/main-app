@@ -221,7 +221,9 @@
               <td>
                 {{ row.title || '–' }}
                 @if (row.status) {
-                  <span class="imp-status">Line {{ row.line }}: {{ row.status }}</span>
+                  <span class="imp-status" [class.is-note]="row.statusIsNote"
+                    >Line {{ row.line }}: {{ row.status }}</span
+                  >
                 }
               </td>
               <td
