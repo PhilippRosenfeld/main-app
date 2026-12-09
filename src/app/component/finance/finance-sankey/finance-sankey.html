@@ -1,0 +1,47 @@
+<section class="panel">
+  <div class="chart-head">
+    <h2 class="panel-title"><i class="bi bi-bezier2"></i> Money flow</h2>
+    <div class="chart-controls muted">
+      <span class="chart-key"><span class="chip-dot" style="--dot: var(--gold)"></span>Income</span>
+      <span class="chart-key"
+        ><span class="chip-dot" style="--dot: var(--accent-ink)"></span>Expenses</span
+      >
+      <span class="chart-key"
+        ><span class="chip-dot" style="--dot: var(--chart-3)"></span>Left over</span
+      >
+    </div>
+  </div>
+
+  <div class="chart-wrap sankey-wrap">
+    <!-- The table below carries the same flows for screen readers. -->
+    <canvas #canvas aria-hidden="true"></canvas>
+  </div>
+  @if (flows().length) {
+    <div class="visually-hidden">
+      <table>
+        <caption>
+          Money flow from income through the budget into expense categories
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">From</th>
+            <th scope="col">To</th>
+            <th scope="col">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (flow of flows(); track $index) {
+            <tr>
+              <td>{{ labels()[flow.from] ?? flow.from }}</td>
+              <td>{{ labels()[flow.to] ?? flow.to }}</td>
+              <td>{{ flow.flow | euro }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+  @if (!flows().length) {
+    <p class="muted chart-note">No income or expenses in this period.</p>
+  }
+</section>

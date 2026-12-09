@@ -1,15 +1,16 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import {
   ActivatedRouteSnapshot,
+  Router,
   RouterStateSnapshot,
   UrlTree,
   provideRouter,
 } from '@angular/router';
 import { AuthService } from './auth';
 import { authGuard } from './auth.guard';
-import { authInterceptor } from './auth.interceptor';
+import { ANONYMOUS, authInterceptor } from './auth.interceptor';
 import { API_BASE } from './api';
 
 function jwt(payload: object): string {
@@ -96,6 +97,24 @@ describe('AuthService', () => {
       http.expectOne(`${API_BASE}/atmo`).flush(null, { status: 401, statusText: 'Unauthorized' });
 
       expect(auth.isLoggedIn()).toBe(false);
+    });
+
+    it('sends anonymous requests without the token and stays signed in on 401', () => {
+      const client = TestBed.inject(HttpClient);
+      const http = TestBed.inject(HttpTestingController);
+      const auth = TestBed.inject(AuthService);
+      const router = TestBed.inject(Router);
+      const navigate = vi.spyOn(router, 'navigate');
+
+      client
+        .get(`${API_BASE}/atmo`, { context: new HttpContext().set(ANONYMOUS, true) })
+        .subscribe({ error: () => undefined });
+      const request = http.expectOne(`${API_BASE}/atmo`);
+      expect(request.request.headers.has('Authorization')).toBe(false);
+      request.flush(null, { status: 401, statusText: 'Unauthorized' });
+
+      expect(auth.isLoggedIn()).toBe(true);
+      expect(navigate).not.toHaveBeenCalled();
     });
   });
 });

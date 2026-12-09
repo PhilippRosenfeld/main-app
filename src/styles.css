@@ -225,6 +225,32 @@
   color-scheme: light;
 }
 
+/* Categorical colors for chart slices, shared by all styles; light and dark alternate,
+   so neighbouring slices stay apart. */
+:root {
+  --slice-1: #ede7dc;
+  --slice-2: #c3141f;
+  --slice-3: #9d8ad6;
+  --slice-4: #8e8981;
+  --slice-5: #d4608c;
+  --slice-6: #6a2c80;
+  --slice-7: #c9a3bb;
+  --slice-8: #5a5754;
+  --slice-9: #8e1d34;
+}
+
+:root[data-theme='light'] {
+  --slice-1: #1a1618;
+  --slice-2: #b0101a;
+  --slice-3: #8a76c8;
+  --slice-4: #8a847b;
+  --slice-5: #c94f7f;
+  --slice-6: #5b2470;
+  --slice-7: #a7809a;
+  --slice-8: #55504a;
+  --slice-9: #7a1830;
+}
+
 /* =====================================================================
    Base
    ===================================================================== */
@@ -1296,6 +1322,13 @@ app-footer {
   letter-spacing: var(--ui-tracking);
 }
 
+/* PanOpSys sends no readings: the flame goes out. */
+.hero-status:not([data-status='active']) .flame {
+  background: var(--subtle);
+  box-shadow: none;
+  animation: none;
+}
+
 .hero-sigil {
   width: 100%;
   max-width: 320px;
@@ -1937,6 +1970,33 @@ app-footer {
 
 .chart-alert {
   margin-bottom: 1rem;
+}
+
+.chart-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-ui);
+  font-variant: var(--ui-variant);
+  letter-spacing: var(--ui-tracking);
+}
+
+.chart-note {
+  margin-top: 0.6rem;
+  font-size: 0.9em;
+}
+
+/* Hidden on screen but read by screen readers, e.g. the data behind a chart. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 .planned {

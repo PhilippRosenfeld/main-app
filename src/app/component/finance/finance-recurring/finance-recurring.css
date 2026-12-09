@@ -1,0 +1,161 @@
+.rec-stats {
+  margin-bottom: 1.25rem;
+}
+
+.rec-window {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.rec-chart {
+  position: relative;
+}
+
+/* Arcs that reach beyond the chosen time span are cut off at the edges. */
+.rec-arcs {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+}
+
+.rec-arcs:focus-visible {
+  outline: 1px solid var(--gold);
+  outline-offset: 4px;
+}
+
+.rec-arcs path {
+  fill: none;
+  opacity: 0.65;
+  transition: opacity 0.2s ease;
+}
+
+.rec-arcs path.is-upcoming {
+  stroke-dasharray: 4 4;
+  opacity: 0.35;
+}
+
+.rec-arcs path.is-faded {
+  opacity: 0.12;
+}
+
+.rec-arcs path.is-highlighted {
+  opacity: 1;
+}
+
+.rec-arcs path.rec-hit {
+  stroke: transparent;
+  stroke-width: 12;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.rec-tooltip {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  gap: 0.15rem;
+  width: max-content;
+  max-width: min(280px, 70vw);
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-num);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  pointer-events: none;
+  transform: translate(14px, calc(-100% - 10px));
+}
+
+.rec-tooltip.is-flipped {
+  transform: translate(calc(-100% - 14px), calc(-100% - 10px));
+}
+
+.rec-tooltip-notes {
+  color: var(--muted);
+}
+
+.rec-axis,
+.rec-tick,
+.rec-year {
+  stroke: var(--rule-strong);
+  stroke-width: 1;
+}
+
+.rec-year {
+  stroke: var(--rule);
+  stroke-dasharray: 2 4;
+}
+
+.rec-year-label {
+  fill: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 13px;
+}
+
+.rec-table {
+  width: 100%;
+  margin-top: 1.25rem;
+  border-collapse: collapse;
+}
+
+.rec-table th {
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--rule-strong);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-variant: var(--ui-variant);
+  font-weight: 400;
+  letter-spacing: var(--ui-tracking);
+  text-align: left;
+}
+
+.rec-table td {
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--rule);
+}
+
+.rec-table tr.is-highlighted td {
+  background: var(--surface-2);
+}
+
+/* Payments that stopped: still listed for their past arcs, but not part of the fixed costs. */
+.rec-table tr.is-ended td {
+  opacity: 0.55;
+}
+
+.rec-table .rec-number {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rec-name:hover,
+.rec-name[aria-pressed='true'] {
+  color: var(--gold);
+}
+
+@media (max-width: 640px) {
+  .rec-optional {
+    display: none;
+  }
+
+  .rec-table th,
+  .rec-table td {
+    padding-inline: 0.3rem;
+  }
+}

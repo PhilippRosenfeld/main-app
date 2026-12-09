@@ -1,0 +1,42 @@
+<section class="panel">
+  <div class="chart-head">
+    <h2 class="panel-title">
+      <i class="bi bi-pie-chart"></i> Expenses by category
+      @if (parent(); as parent) {
+        <span class="muted">· {{ parent.name }}</span>
+      }
+    </h2>
+    @if (parent()) {
+      <button type="button" class="chip cat-back" (click)="back()">
+        <i class="bi bi-arrow-left"></i> Back
+      </button>
+    }
+  </div>
+
+  <div class="cat-body">
+    <div class="cat-chart">
+      <canvas #canvas role="img" aria-label="Expenses by category"></canvas>
+    </div>
+
+    @if (slices().length) {
+      <ul class="cat-legend">
+        @for (slice of slices(); track slice.key; let i = $index) {
+          <li>
+            <span class="chip-dot" [style.--dot]="colors()[i]"></span>
+            @if (slice.drillId !== null) {
+              <button type="button" class="cat-name cat-link" (click)="drillInto(slice.drillId)">
+                {{ slice.name }} <i class="bi bi-chevron-right"></i>
+              </button>
+            } @else {
+              <span class="cat-name">{{ slice.name }}</span>
+            }
+            <span class="cat-amount">{{ slice.total | euro }}</span>
+            <span class="cat-share muted">{{ slice.share }}</span>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="muted cat-empty">No expenses in this period.</p>
+    }
+  </div>
+</section>

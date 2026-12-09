@@ -31,4 +31,5 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run build
+      - run: npx ng build --configuration production,lan
       - run: npm test -- --watch=false

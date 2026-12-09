@@ -2,16 +2,29 @@
   <section class="hero">
     <div>
       @if (theme.style() === 'tenebrae') {
-        <p class="hero-status"><span class="flame"></span>Panopticon · watching</p>
+        <p class="hero-status" [attr.data-status]="panopsys()">
+          <span class="flame"></span>Panopticon ·
+          @switch (panopsys()) {
+            @case ('active') {
+              watching
+            }
+            @case ('inactive') {
+              inactive
+            }
+            @default {
+              …
+            }
+          }
+        </p>
       } @else {
         <span class="eyebrow">Liber privatus · personal workspace</span>
       }
       <h1 class="hero-title"><span class="initial">M</span>ezza<span class="mark">n</span>ine</h1>
       <p class="hero-sub">
         @if (auth.isLoggedIn()) {
-          Welcome back, {{ auth.username() }}. Everything is where you left it.
+          Welcome back, {{ auth.username() }}.
         } @else {
-          A small home for side projects, sensors and things worth cooking.
+          A small home for side projects.
         }
       </p>
     </div>
@@ -68,7 +81,29 @@
       }
       <h2 class="relic-title">PanOpSys</h2>
       <p class="relic-motto">Spiritus mundi</p>
-      <p class="relic-desc">Panopticon system. Live sensor data from home.</p>
+      <p class="relic-desc">Panopticon system - Live sensor data.</p>
+      <span class="relic-cta">{{ theme.cta() }} <i class="bi bi-arrow-right"></i></span>
+    </a>
+
+    <a class="panel card-link relic" routerLink="/finance">
+      <span class="relic-num">X</span>
+      <span class="relic-glyph">☉</span>
+      <span class="relic-tag" [attr.data-locked]="financeLocked()">
+        {{
+          isDemo ? 'Public · demo' : financeLocked() ? 'Private · sign in' : 'Private · unsealed'
+        }}
+      </span>
+      @if (financeLocked()) {
+        <span class="relic-seal" title="Sealed — sign in to open">✠</span>
+      }
+      <h2 class="relic-title">Finance</h2>
+      <p class="relic-motto">Liber rationum</p>
+      <p class="relic-desc">
+        Income, expenses and where the money goes.
+        @if (isDemo) {
+          Shown with made-up figures.
+        }
+      </p>
       <span class="relic-cta">{{ theme.cta() }} <i class="bi bi-arrow-right"></i></span>
     </a>
 
@@ -78,7 +113,7 @@
       <span class="relic-tag" data-locked="false">Public</span>
       <h2 class="relic-title">Recipes</h2>
       <p class="relic-motto">Ars coquinaria</p>
-      <p class="relic-desc">Things to cook, tried and approved.</p>
+      <p class="relic-desc">Things to cook.</p>
       <span class="relic-cta">{{ theme.cta() }} <i class="bi bi-arrow-right"></i></span>
     </a>
   </div>

@@ -1,0 +1,56 @@
+.cat-body {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.cat-chart {
+  position: relative;
+  height: 200px;
+}
+
+.cat-legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cat-legend li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 3.5rem;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.cat-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cat-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cat-link:hover {
+  color: var(--gold);
+}
+
+.cat-link .bi {
+  font-size: 0.75em;
+  color: var(--muted);
+}
+
+.cat-amount,
+.cat-share {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}

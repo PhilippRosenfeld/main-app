@@ -1,0 +1,75 @@
+<section class="panel">
+  <div class="chart-head">
+    <h2 class="panel-title"><i class="bi bi-calendar3"></i> Spending calendar</h2>
+    @if (years().length > 1) {
+      <div class="chart-controls">
+        @for (y of years(); track y) {
+          <button
+            type="button"
+            class="chip"
+            [class.is-active]="y === year()"
+            [attr.aria-pressed]="y === year()"
+            (click)="selectYear(y)"
+          >
+            {{ y }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="cal-scroll">
+    <div class="cal">
+      <div class="cal-months">
+        @for (month of monthColumns(); track month.value) {
+          <button
+            type="button"
+            class="cal-month"
+            [style.grid-column]="month.column"
+            [class.is-active]="month.value === selected()"
+            [attr.aria-pressed]="month.value === selected()"
+            [attr.aria-label]="'Show ' + month.label"
+            (click)="toggleMonth(month.value)"
+          >
+            {{ month.name }}
+          </button>
+        }
+      </div>
+      <div class="cal-weekdays" aria-hidden="true">
+        <span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span
+        ><span></span>
+      </div>
+      <!-- Days are not focusable; the month buttons above select a month. -->
+      <div class="cal-grid" role="img" [attr.aria-label]="'Expenses per day in ' + year()">
+        @for (blank of blanks(); track $index) {
+          <span class="cal-blank"></span>
+        }
+        @for (day of days(); track day.date) {
+          <span
+            class="cal-day"
+            [attr.data-date]="day.date"
+            [attr.data-level]="day.level"
+            [class.is-dimmed]="isDimmed(day.date)"
+            [title]="day.label"
+          ></span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="cal-footer muted">
+    <span>
+      {{ summary().total | euro }} spent in {{ year() }}
+      @if (summary().busiest; as busiest) {
+        · busiest day {{ formatDate(busiest.date) }} ({{ busiest.amount | euro }})
+      }
+    </span>
+    <span class="cal-legend" aria-hidden="true">
+      Less
+      @for (level of [0, 1, 2, 3, 4]; track level) {
+        <span class="cal-day" [attr.data-level]="level"></span>
+      }
+      More
+    </span>
+  </div>
+</section>

@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_BASE } from './api';
+import { ANONYMOUS } from './auth.interceptor';
 
 export interface AtmoReading {
   temp: number;
@@ -17,8 +18,11 @@ export class AtmoService {
   private readonly http = inject(HttpClient);
   private readonly apiUrl = `${API_BASE}/atmo`;
 
-  getLatest(): Observable<AtmoReading> {
-    return this.http.get<AtmoReading>(this.apiUrl);
+  /** With `anonymous`, the request is sent without the token and a 401 does not sign out. */
+  getLatest({ anonymous = false } = {}): Observable<AtmoReading> {
+    return this.http.get<AtmoReading>(this.apiUrl, {
+      context: new HttpContext().set(ANONYMOUS, anonymous),
+    });
   }
 
   getAll(limit = 50): Observable<AtmoReading[]> {

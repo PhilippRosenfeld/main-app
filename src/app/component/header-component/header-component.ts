@@ -2,6 +2,7 @@ import { Component, ElementRef, HostListener, computed, inject, signal } from '@
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../../service/auth';
 import { DESIGN_STYLES, DesignStyle, ThemeService } from '../../service/theme.service';
 import { LeviathanCrossComponent } from '../leviathan-cross/leviathan-cross';
@@ -18,6 +19,8 @@ export class HeaderComponent {
   private readonly host = inject(ElementRef<HTMLElement>);
 
   protected readonly styles = DESIGN_STYLES;
+  /** The live finance data (lan build) needs a sign-in. */
+  protected readonly financeNeedsSignIn = environment.financeMode === 'live';
   protected readonly menuOpen = signal(false);
   protected readonly styleMenuOpen = signal(false);
   protected readonly currentStyle = computed(() =>

@@ -1,0 +1,136 @@
+<section class="tx">
+  <div class="tx-head">
+    <h2 class="section-title">Transactions</h2>
+    <button type="button" class="btn tx-export" [disabled]="!rows().length" (click)="exportCsv()">
+      <i class="bi bi-download"></i> Export CSV
+    </button>
+  </div>
+
+  <div class="tx-filters">
+    <div class="field">
+      <label class="label" for="tx-category">Category</label>
+      <select
+        #categorySelect
+        id="tx-category"
+        class="select"
+        (change)="selectCategory(categorySelect.value)"
+      >
+        <option value="" [selected]="categoryFilter() === null">All categories</option>
+        <option [value]="uncategorized" [selected]="categoryFilter() === uncategorized">
+          Uncategorized
+        </option>
+        @for (option of categoryOptions(); track option.id) {
+          <option [value]="option.id" [selected]="option.id === categoryFilter()">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    </div>
+    @if (tagOptions().length) {
+      <div class="field">
+        <label class="label" for="tx-tag">Tag</label>
+        <select #tagSelect id="tx-tag" class="select" (change)="selectTag(tagSelect.value)">
+          <option value="" [selected]="tagFilter() === null">All tags</option>
+          @for (tag of tagOptions(); track tag) {
+            <option [value]="tag" [selected]="tag === tagFilter()">{{ tag }}</option>
+          }
+        </select>
+      </div>
+    }
+    @if (ownerOptions().length > 1) {
+      <div class="field">
+        <label class="label" for="tx-owner">Owner</label>
+        <select #ownerSelect id="tx-owner" class="select" (change)="selectOwner(ownerSelect.value)">
+          <option value="" [selected]="ownerFilter() === null">Everyone</option>
+          @for (owner of ownerOptions(); track owner) {
+            <option [value]="owner" [selected]="owner === ownerFilter()">{{ owner }}</option>
+          }
+        </select>
+      </div>
+    }
+    <div class="field tx-search">
+      <label class="label" for="tx-search">Search</label>
+      <input
+        #searchInput
+        id="tx-search"
+        class="select"
+        type="search"
+        placeholder="Title or notes …"
+        [value]="query()"
+        (input)="query.set(searchInput.value)"
+      />
+    </div>
+  </div>
+
+  @if (rows().length) {
+    <table class="tx-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Title</th>
+          <th class="tx-optional">Category</th>
+          <th class="tx-optional">Account</th>
+          <th class="tx-amount">Amount</th>
+          @if (editable()) {
+            <th><span class="visually-hidden">Edit</span></th>
+          }
+        </tr>
+      </thead>
+      @for (group of groups(); track group.month) {
+        <tbody>
+          <tr class="tx-month">
+            <th [attr.colspan]="editable() ? 6 : 5" scope="rowgroup">{{ group.label }}</th>
+          </tr>
+          @for (row of group.rows; track row.id) {
+            <tr>
+              <td class="tx-date">{{ formatDate(row.date) }}</td>
+              <td>
+                {{ row.title }}
+                @if (row.notes) {
+                  <span class="tx-notes muted">{{ row.notes }}</span>
+                }
+                @if (row.tags.length) {
+                  <span class="tx-tags">
+                    @for (tag of row.tags; track tag) {
+                      <span class="tx-tag">{{ tag }}</span>
+                    }
+                  </span>
+                }
+              </td>
+              <td class="tx-optional muted">{{ row.category }}</td>
+              <td class="tx-optional muted">{{ row.account }}</td>
+              <td class="tx-amount" [attr.data-kind]="row.kind">
+                {{ row.sign }}{{ row.amount | euro }}
+              </td>
+              @if (editable()) {
+                <td class="tx-edit">
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    [attr.aria-label]="'Edit ' + row.title + ', ' + formatDate(row.date)"
+                    (click)="edit.emit(row.transaction)"
+                  >
+                    <i class="bi bi-pencil"></i>
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      }
+    </table>
+    <div class="tx-footer">
+      @if (hidden()) {
+        <button type="button" class="btn tx-more" (click)="showMore()">
+          Show more <span class="muted">({{ hidden() }} left)</span>
+        </button>
+      }
+      <p class="muted tx-count">
+        {{ rows().length - hidden() }} of {{ rows().length }}
+        {{ rows().length === 1 ? 'transaction' : 'transactions' }}
+      </p>
+    </div>
+  } @else {
+    <p class="muted tx-empty">No transactions found.</p>
+  }
+</section>

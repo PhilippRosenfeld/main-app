@@ -1,0 +1,46 @@
+<section class="panel">
+  <div class="chart-head">
+    <h2 class="panel-title"><i class="bi bi-bar-chart"></i> Income &amp; expenses</h2>
+    <div class="chart-controls muted">
+      <span class="chart-key"><span class="chip-dot" style="--dot: var(--gold)"></span>Income</span>
+      <span class="chart-key"
+        ><span class="chip-dot" style="--dot: var(--accent-ink)"></span>Expenses</span
+      >
+    </div>
+  </div>
+
+  <div class="chart-wrap">
+    <!-- The table below carries the same figures for screen readers. -->
+    <canvas #canvas aria-hidden="true"></canvas>
+  </div>
+  <div class="visually-hidden">
+    <table>
+      <caption>
+        Income and expenses per month
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Month</th>
+          <th scope="col">Income</th>
+          <th scope="col">Expenses</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (month of months(); track month.month) {
+          <tr>
+            <th scope="row">{{ formatMonth(month.month) }}</th>
+            <td>{{ month.income | euro }}</td>
+            <td>{{ month.expense | euro }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="muted chart-note">
+    @if (selected()?.length === 7) {
+      Click the month again to show its whole year.
+    } @else {
+      Click a month to show only that month.
+    }
+  </p>
+</section>

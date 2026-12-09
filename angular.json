@@ -67,6 +67,18 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "lan": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.lan.ts"
+                },
+                {
+                  "replace": "src/app/component/finance/finance.repository.provider.ts",
+                  "with": "src/app/component/finance/finance.repository.provider.lan.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -82,6 +94,9 @@
             },
             "development": {
               "buildTarget": "main-app:build:development"
+            },
+            "lan": {
+              "buildTarget": "main-app:build:development,lan"
             }
           },
           "defaultConfiguration": "development"
