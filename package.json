@@ -32,7 +32,7 @@
     "@fontsource/eb-garamond": "^5.3.1",
     "@fontsource/grenze-gotisch": "^5.3.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
-    "@fontsource/unifrakturmaguntia": "^5.3.1",
+    "@fontsource/unifrakturmaguntia": "^6.0.0",
     "@types/three": "^0.188.0",
     "bootstrap-icons": "^1.13.2",
     "chart.js": "^4.6.4",
