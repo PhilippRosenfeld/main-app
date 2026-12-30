@@ -27,7 +27,7 @@
     "@angular/platform-browser": "22.3.4",
     "@angular/router": "22.3.4",
     "@fontsource/cinzel": "^6.0.0",
-    "@fontsource/cinzel-decorative": "^5.3.1",
+    "@fontsource/cinzel-decorative": "^6.0.0",
     "@fontsource/cormorant-garamond": "^6.0.0",
     "@fontsource/eb-garamond": "^5.3.1",
     "@fontsource/grenze-gotisch": "^6.0.0",
